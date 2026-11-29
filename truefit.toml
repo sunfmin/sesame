@@ -128,14 +128,14 @@ check = ["test"]
 [[promise]]
 name = "vault-unusable-is-an-error"
 says = '''Named but unusable (no token, no `op`, a vault the account cannot read) is an error naming what is missing; never a silent `sesame.db`.'''
-source = "docs/adr/0001-1password-vault-store.md:23"
+source = "docs/adr/0001-1password-vault-store.md:22"
 check = ["test"]
 
 # store/vault.rs an_edit_keeps_other_peoples_fields_sections_and_tags; e2e one_password_vault_store
 [[promise]]
 name = "different-providers-never-overwrite"
 says = '''`sesame.<provider>`: the provider's client and token, so two machines writing different providers never overwrite each other.'''
-source = "docs/adr/0001-1password-vault-store.md:27"
+source = "docs/adr/0001-1password-vault-store.md:23"
 check = ["test"]
 why = "kept by the layout, not by an order: each provider is its own item and a write is that item alone, so no interleaving of two machines' writes to different items can touch the other's; the tests check a write carries only its own item"
 
@@ -143,7 +143,7 @@ why = "kept by the layout, not by an order: each provider is its own item and a 
 [[promise]]
 name = "read-once-per-lock"
 says = '''An item is read at most once per process; taking the local lock forgets what was read, so a read-then-write sees the other process's write.'''
-source = "docs/adr/0001-1password-vault-store.md:39"
+source = "docs/adr/0001-1password-vault-store.md:28"
 check = ["test"]
 why = "the other process is serialized by the file lock; what is promised is that taking the lock drops the cache, one function's behaviour the unit test checks"
 
@@ -151,7 +151,7 @@ why = "the other process is serialized by the file lock; what is promised is tha
 [[promise]]
 name = "write-only-when-changed"
 says = '''A write happens only when what sesame keeps in the item changed, and a write is one `create`/`edit`/`delete` with the whole item.'''
-source = "docs/adr/0001-1password-vault-store.md:41"
+source = "docs/adr/0001-1password-vault-store.md:29"
 check = ["test"]
 
 # store/sqlite.rs locked_keeps_writes_made_before_an_error; e2e a_refreshed_token_the_vault_refuses_is_kept

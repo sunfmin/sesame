@@ -248,10 +248,22 @@
     "source": "docs/adr/0001-1password-vault-store.md:33",
     "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
   },
+  "a3cca3885f4e": {
+    "mark": "not",
+    "sentence": "Definitions change only by a person's command, so a lost update between two machines editing them at the same moment is accepted.",
+    "source": "docs/adr/0001-1password-vault-store.md:26",
+    "why": "a description, the rationale or history of a design, not a promise of sesame's own that a run could break (reworded from the marks it had before ADR 0001 was cut)"
+  },
   "abd13f4c10ea": {
     "mark": "promise",
     "sentence": "Among the fields: how the scopes are joined in the authorization URL (`--scope-separator ,` for Linear), and which fields of a 2xx JSON answer still mean failure (`--error-field errors` for GraphQL). `sesame provider add --help` lists every field; `add` and `set` refuse an invalid value before writing anything, and a fixed `--redirect-port` another provider already uses.",
     "source": "README.md:67"
+  },
+  "b1acf4391095": {
+    "mark": "not",
+    "sentence": "Rejected: every command would read every item.",
+    "source": "docs/adr/0001-1password-vault-store.md:43",
+    "why": "a description, the rationale or history of a design, not a promise of sesame's own that a run could break (reworded from the marks it had before ADR 0001 was cut)"
   },
   "b43b0af4ccc2": {
     "mark": "not",
@@ -305,6 +317,12 @@
     "sentence": "The tests reach 1Password only through a stand-in Core (`src/store/vault/stand_in.rs`); `tests/e2e.rs` runs the whole flow against a fake provider on 127.0.0.1. What each command spends of 1Password's reads and writes is `docs/budget.md`, generated from the stand-in by `tests/budget.rs`; `scripts/e2e.sh` measures the same commands on the vault `sesame-scratch` (outside the gate: it needs the network and the optokens Profile `sesame-scratch`).",
     "source": "README.md:42",
     "why": "description of what the tests and the script do, rationale, or how to undo: nothing a run of sesame could break"
+  },
+  "df0a1c2b647c": {
+    "mark": "not",
+    "sentence": "`sesame-providers`: every provider's fields, in one item, because resolving any name needs every provider's fields: one read, not one per provider.",
+    "source": "docs/adr/0001-1password-vault-store.md:24",
+    "why": "a description, the rationale or history of a design, not a promise of sesame's own that a run could break (reworded from the marks it had before ADR 0001 was cut)"
   },
   "e0adecc63d0e": {
     "mark": "promise",
