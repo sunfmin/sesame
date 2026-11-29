@@ -20,7 +20,11 @@ pub fn migrate() -> Result<(), String> {
              account that can read and write that vault (README, \"Keeping logins in 1Password\")"
         ));
     };
-    let path = sqlite::path();
+    migrate_at(&vault, &sqlite::path())
+}
+
+/// `migrate`, copying the sesame.db at `path` into `vault`.
+fn migrate_at(vault: &Vault, path: &Path) -> Result<(), String> {
     if !path.exists() {
         eprintln!(
             "There is no {}: nothing to copy into the 1Password vault `{}`.",
@@ -30,12 +34,12 @@ pub fn migrate() -> Result<(), String> {
         return Ok(());
     }
     let conflicts = {
-        let db = sqlite::Sqlite::open()?;
+        let db = sqlite::Sqlite::open_at(path.to_path_buf())?;
         // What the vault holds, not what this machine's copy last saw of it:
         // a conflict another machine just made is still one.
         vault.locked(|| {
             vault.sync()?;
-            copy(&db, &vault)
+            copy(&db, vault)
         })?
     };
     if !conflicts.is_empty() {
@@ -50,7 +54,7 @@ pub fn migrate() -> Result<(), String> {
             conflicts.join(", ")
         ));
     }
-    let moved = retire(&path)?;
+    let moved = retire(path)?;
     let dir = path.parent().unwrap_or(Path::new("."));
     eprintln!(
         "Everything in sesame.db is in the 1Password vault `{v}`; moved sesame.db to {m}.\n\
@@ -181,6 +185,32 @@ fn date(secs: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// No sesame.db: nothing to copy, so nothing made, moved or asked of
+    /// 1Password.
+    #[test]
+    fn without_sesame_db_makes_nothing_and_asks_the_vault_nothing() {
+        let root = std::env::temp_dir().join(format!("sesame-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (op, dir) = (root.join("1password"), root.join("config"));
+        std::fs::create_dir_all(&op).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        let vault = super::super::vault::on_stand_in(&op, dir.clone());
+        let listing = |d: &Path| {
+            let mut names: Vec<_> = std::fs::read_dir(d)
+                .unwrap()
+                .map(|e| e.unwrap().file_name())
+                .collect();
+            names.sort();
+            names
+        };
+        let (before_op, before_dir) = (listing(&op), listing(&dir));
+
+        assert_eq!(migrate_at(&vault, &dir.join("sesame.db")), Ok(()));
+        assert_eq!(listing(&dir), before_dir);
+        assert_eq!(listing(&op), before_op, "1Password was called");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn date_of_unix_seconds() {

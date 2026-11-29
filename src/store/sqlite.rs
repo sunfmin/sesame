@@ -92,7 +92,7 @@ impl Sqlite {
         Sqlite::open_at(path())
     }
 
-    fn open_at(path: PathBuf) -> Result<Sqlite, String> {
+    pub(super) fn open_at(path: PathBuf) -> Result<Sqlite, String> {
         prepare(&path)?;
         let conn = Connection::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let store = Sqlite { conn, path };

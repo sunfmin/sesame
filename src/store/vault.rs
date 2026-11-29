@@ -611,6 +611,27 @@ impl Vault {
     }
 }
 
+/// The service account token the tests' stand-in accepts.
+#[cfg(test)]
+const TEST_SA: &str = "sa-token";
+
+/// Has the tests' stand-in accept `TEST_SA`.
+#[cfg(test)]
+fn accept_test_sa() {
+    static TOKEN: std::sync::Once = std::sync::Once::new();
+    // SAFETY: set once, to the one value every test reads.
+    TOKEN.call_once(|| unsafe { std::env::set_var(stand_in::TOKEN_VAR, TEST_SA) });
+}
+
+/// Vault `v` on the stand-in 1Password kept in `op`, its Copy in `dir`.
+#[cfg(test)]
+pub(super) fn on_stand_in(op: &Path, dir: PathBuf) -> Vault {
+    accept_test_sa();
+    let at = op.to_path_buf();
+    let core = Box::new(move || Backend::Stand(stand_in::Stand::on(at.clone(), "v")));
+    Vault::new("v".into(), TEST_SA.into(), dir, core)
+}
+
 /// Vault `name`'s Copy in `dir`, sealed under `token`, syncing on demand.
 fn open_copy(dir: &Path, token: &str, name: &str, core: Backend) -> Copy<Backend> {
     let syncs = Syncs::OnDemand { push: PUSH.into() };
@@ -641,13 +662,13 @@ fn title(provider: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::stand_in::{self, Stand};
+    use super::stand_in::Stand;
     use super::*;
     use opcore::{FieldType, ItemField, ItemSection};
     use serde_json::json;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    const SA: &str = "sa-token";
+    const SA: &str = TEST_SA;
 
     fn scratch_dir(what: &str) -> PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
@@ -664,9 +685,7 @@ mod tests {
 
     impl OnePassword {
         fn new() -> OnePassword {
-            static TOKEN: std::sync::Once = std::sync::Once::new();
-            // SAFETY: set once, to the one value every test reads.
-            TOKEN.call_once(|| unsafe { std::env::set_var(stand_in::TOKEN_VAR, SA) });
+            accept_test_sa();
             OnePassword(scratch_dir("1password"))
         }
 
@@ -738,11 +757,8 @@ mod tests {
         }
 
         fn in_dir(op: &OnePassword, dir: PathBuf) -> Machine {
-            let at = op.0.clone();
-            let core = Box::new(move || Backend::Stand(Stand::on(at.clone(), "v")));
-            let vault = Vault::new("v".into(), SA.into(), dir.clone(), core);
             Machine {
-                vault,
+                vault: on_stand_in(&op.0, dir.clone()),
                 dir,
                 op: op.0.clone(),
             }
