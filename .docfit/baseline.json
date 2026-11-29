@@ -8,9 +8,8 @@
     ]
   },
   "docs/adr/0002-1password-local-copy.md": {
-    "bytes": 7341,
-    "local_refs": 6,
-    "paragraph": 1065,
+    "bytes": 7258,
+    "paragraph": 1053,
     "pointers": [
       "sesame.lock"
     ]
