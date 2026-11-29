@@ -56,6 +56,11 @@
     "sentence": "**`api`** sends the token only to the provider's `hosts`; a 401 triggers one refresh and retry.",
     "source": "README.md:141"
   },
+  "286630a4261e": {
+    "mark": "not",
+    "sentence": "(Written as \"without them op wipes them\"; op 2.42.0 keeps an item's tags on an edit without `tags`: only that edit's printed answer shows none.",
+    "source": "docs/adr/0001-1password-vault-store.md:51"
+  },
   "28c5ef6f0948": {
     "mark": "not",
     "sentence": "The token is taken out of sesame's own environment at start and given only to `op` children.",
@@ -203,6 +208,11 @@
     "mark": "promise",
     "sentence": "It never falls back to `sesame.db`.",
     "source": "README.md:220"
+  },
+  "8f7b3551aa0c": {
+    "mark": "not",
+    "sentence": "**Providers** (one OAuth login and token each) and their **services** (one API each): the built-ins in `src/providers/built_in.rs`; every field a provider has, its flag and its help, in the field table, `src/providers/fields.rs`. Yours are stored with `sesame provider add`/`set`; there is no config file.",
+    "source": "README.md:23"
   },
   "90cca75f1700": {
     "mark": "not",
