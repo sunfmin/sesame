@@ -70,6 +70,14 @@
       "commits_90d": 20,
       "commits_total": 20,
       "reason": "oauth.rs is the login module: its interface is three calls (login, save_pasted, refresh) plus the one choice of client in force (client/ClientSource/no_client) and two shared effects (http, now); behind login sit both flows (authorization code with PKCE over a loopback listener or a pasted https redirect, and the RFC 8628 device flow), the state check, the scope union with the stored token's grant, site picking and identity reading. Every provider quirk already moved out to wire.rs (sesame#9, #43), which builds each request and reads each answer under unit tests; what remains is the effect side only (sockets, stdin, browser, HTTP), driven end to end by tests/e2e.rs. Its 90-day churn is provider fields landing (device_url, redirect, identity_body, public client) and logic moving out to wire.rs, not one concept spread around. Deletion test: deleting it spreads the flows over main.rs; splitting the loopback listener or folding the two identify-or-warn calls would only move lines."
+    },
+    {
+      "suite": "rust",
+      "file": "src/store/vault.rs",
+      "prod_lines": 480,
+      "commits_90d": 23,
+      "commits_total": 23,
+      "reason": "vault.rs is the 1Password store behind Store's provider-level interface (client, token, latest_token, save_login, keep_token, delete_*, provider_fields, locked): one call each, hiding opcore's Copy, when it syncs (on demand, ADR 0006), the machine lock and reopening a Copy another process wrote, and the write path (stage on the Copy, push, recreate an item archived elsewhere, the Landed/Waits/Refused outcome and its error or warning). It was already deepened twice: the item layout to vault::item (sesame#47), the local copy to vault::copy (sesame#55), which sesame#84 then replaced with opcore's Copy, so its churn is that redesign, not one concept spread around. What is left are one concept each: Backend (the Core the Copy signs in on, wasm or the tests' stand-in), retire_old_copy (the one-time migration, its reading in vault::old_copy), stage/push/write (one write). save_client/save_token are Store's interface, one line onto save_login. Tests drive Vault through its private constructor on the stand-in Core, the module's own seam. Deletion test: deleting it spreads sync, lock and write outcome over every Store call; splitting Backend or the write path out would only move lines."
     }
   ],
   "measured": {
