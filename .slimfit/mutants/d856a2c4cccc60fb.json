@@ -1,0 +1,22 @@
+{
+  "tree": "31eb46eb6d9c28c197f44b595fd0d3de5f3cbdb5+d1fba762150c532c",
+  "picker": "codex:01a22553-d43e-79a1-b502-8fbeab2ed72d:default",
+  "author": "claude-code:0317d64b-e866-5bb5-8f7e-7c52bdfbcc6a:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/store/migrate.rs:28:5: replace migrate_at -> Result<(), String> with Ok(())",
+        "why": "The missing-database test passes with an unconditional success, which also skips copying and retiring an existing database.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/store/migrate.rs:16:5: replace migrate -> Result<(), String> with Ok(())",
+        "why": "The new test calls migrate_at directly, leaving the public entry point free to silently skip vault validation and migration.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 7
+}
