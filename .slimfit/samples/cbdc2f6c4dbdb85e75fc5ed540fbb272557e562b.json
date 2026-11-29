@@ -1,0 +1,41 @@
+{
+  "tip": "cbdc2f6c4dbdb85e75fc5ed540fbb272557e562b",
+  "from": "0d07a76f05d5aa3ad1a33c019e7aa4fed6dbac98",
+  "pool": 111,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/store/vault.rs:538:9: replace Vault::token -> Result<Option<Token>, String> with Ok(Some(Default::default()))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/store/vault.rs:413:37: delete ! in Vault::stage",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/store/vault.rs:383:30: replace && with || in Vault::stage",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/store/vault.rs:108:9: replace <impl Core for Backend>::invoke -> Result<String, Failure> with Ok(\"xyzzy\".into())",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/store/vault.rs:201:9: replace Vault::copy -> RefMut<'_, Copy<Backend>> with RefMut::from(Copy::from(Default::default()))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/source.rs:75:34: replace match guard token.refresh_token.is_some() with false in Source::refused_with",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/store/vault.rs:616:5: replace open_copy -> Copy<Backend> with Copy::from(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/store/vault.rs:390:17: replace == with != in Vault::stage",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
