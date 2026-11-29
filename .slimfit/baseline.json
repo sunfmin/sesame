@@ -32,6 +32,18 @@
       "test": "sesame::connect::discover_falls_back_to_openid_configuration",
       "hash": "22d94adc2de0a935",
       "reason": "No assertion maps: discover_reads_rfc_8414_metadata serves different metadata at /.well-known/oauth-authorization-server and never checks the openid-configuration fallback under a path, client_secret_post chosen over basic, a missing device URL, or a metadata URL read as given; a merge would only stack both bodies and hide which discovery path failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::e2e::one_password_local_copy",
+      "hash": "47db65dfaec37073",
+      "reason": "Its assertions are two-machine (another machine's refresh, fields, client, logout and archive reach this one; no plaintext secret in either config dir; the copy rebuilt under another service account token or when damaged), none of which a_refreshed_token_is_written_at_once_or_waits makes: that test runs one machine against a provider that rotates its refresh token, while this one's provider keeps it, so folding either into the other changes what it checks"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::e2e::a_refused_token_syncs_once_and_retries_with_the_vaults",
+      "hash": "8d63bbd15a179329",
+      "reason": "Its assertions (a token the provider refuses, which this machine's Copy holds as valid, makes one sync and one retry with the vault's token, no refresh, for a refreshed and a pasted token; refused with nothing newer: one sync, then told to log in) are checked by no assertion of a_refreshed_token_is_written_at_once_or_waits, which has one machine and a provider that rotates refresh tokens and never refuses an access token; its two-machine setup with a /me that refuses old tokens conflicts with that one"
     }
   ],
   "kept_files": [
