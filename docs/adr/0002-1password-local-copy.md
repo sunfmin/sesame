@@ -2,7 +2,7 @@
 
 Status: superseded by ADR 0004 (reads before a write) and ADR 0006.
 
-sesame#4, on top of the vault store of ADR 0001. With the vault selected,
+On top of the vault store of ADR 0001. With the vault selected,
 each machine keeps a copy of the whole store (clients, tokens, provider
 fields) on its disk, sealed; reads come from it, and a call whose token is
 still valid makes no `op` call at all.
@@ -18,7 +18,7 @@ would wait seconds per call and spend the day's budget in an afternoon.
 An access-token-only cache (the issue's first scope) cannot reach 0 calls:
 resolving the provider reads the definitions from the vault too. Felix,
 control session 2026-11-20: 「把整个 DB 缓存下来不就行了吗」, then
-「就这样改 sesame#4」. He also wants no plaintext secret on disk
+「就这样改」. He also wants no plaintext secret on disk
 (「不想明文落在盘上」).
 
 ## Decision
@@ -36,7 +36,7 @@ control session 2026-11-20: 「把整个 DB 缓存下来不就行了吗」, then
   (by id when the copy knows it), written (`create` / `edit` / archive, as in
   ADR 0001, only if what sesame keeps changed), then the copy is made what was
   written, version included, and saved.
-- **A refreshed token is kept here first** (sesame#24): the provider's new
+- **A refreshed token is kept here first**: the provider's new
   token goes into the copy (sealed, saved) before the vault write. Should
   the write fail (network, the write budget, an expired service account
   token), the command still gets the token, a warning on stderr names the
@@ -79,8 +79,8 @@ control session 2026-11-20: 「把整个 DB 缓存下来不就行了吗」, then
 - **The lock** (`sesame.lock`, ADR 0001) now also guards the copy: taking it
   reloads the copy from disk, so a write by another process here is not
   overwritten. Callers see neither the sync nor the copy: the store names what they
-  want (`latest_token`, `open_current`) and syncs behind it (sesame#11).
-- **`locked` serializes, nothing more** (sesame#11): writes go through to
+  want (`latest_token`, `open_current`) and syncs behind it.
+- **`locked` serializes, nothing more**: writes go through to
   1Password, which has no transaction, so an error midway undoes none of
   them; `sesame.db` keeps the same rule (it commits what was written), so no
   caller comes to rely on a rollback only one store gives.
@@ -116,5 +116,4 @@ control session 2026-11-20: 「把整个 DB 缓存下来不就行了吗」, then
   `a_refreshed_token_the_vault_refuses_is_kept`: with writes refused, a
   rotating provider's refreshed token is used, refreshed again from, and
   written once writes go through.
-- Measured against real 1Password: see the README's budget and the comment on
-  sesame#4.
+- Measured against real 1Password: `scripts/e2e.sh` (README).
