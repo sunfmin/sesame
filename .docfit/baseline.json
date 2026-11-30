@@ -6,7 +6,6 @@
     ]
   },
   "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md": {
-    "local_refs": 2,
     "pointers": [
       ".github/workflows/README.md",
       "ADR 0013"
