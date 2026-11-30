@@ -1,12 +1,12 @@
 # 3. Releases are universal, signed and notarized by the tap's workflow
 
-sesame#33, after slimfit's [ADR 0013](https://github.com/sunfmin/slimfit/blob/main/docs/adr/0013-releases-are-signed-and-notarized-by-the-taps-workflow.md),
+Decided 2026-11-22, after slimfit's [ADR 0013](https://github.com/sunfmin/slimfit/blob/main/docs/adr/0013-releases-are-signed-and-notarized-by-the-taps-workflow.md),
 which holds the reasons. The contract is sunfmin/homebrew-tap's
 [`.github/workflows/README.md`](https://github.com/sunfmin/homebrew-tap/blob/main/.github/workflows/README.md).
 
 ## Context
 
-Until sesame#33 a cut built both arches on the cutting host, packed two
+Until 2026-11-22 a cut built both arches on the cutting host, packed two
 per-arch archives, and published them and an `on_arm` / `on_intel` formula
 from there. The binaries were only ad hoc signed, so Gatekeeper rejected a
 copy downloaded in a browser. The owner, 2026-11-22: 「把所有的工具都变成
