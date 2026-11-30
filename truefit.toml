@@ -157,8 +157,8 @@ check = ["test"]
 # store/sqlite.rs locked_keeps_writes_made_before_an_error; e2e a_refreshed_token_the_vault_refuses_is_kept
 [[promise]]
 name = "locked-keeps-writes-made-before-an-error"
-says = '''**`locked` serializes, nothing more** (sesame#11): writes go through to 1Password, which has no transaction, so an error midway undoes none of them; `sesame.db` keeps the same rule (it commits what was written)'''
-source = "docs/adr/0002-1password-local-copy.md:81"
+says = '''**`locked` serializes, nothing more**: writes go through to 1Password, which has no transaction, so an error midway undoes none of them; `sesame.db` keeps the same rule (it commits what was written)'''
+source = "docs/adr/0002-1password-local-copy.md:83"
 check = ["test"]
 
 # release.rs cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to_factorium
