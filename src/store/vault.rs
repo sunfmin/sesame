@@ -1076,20 +1076,17 @@ mod tests {
     }
 
     #[test]
-    fn a_sync_before_a_refresh_refused_by_1password_is_the_error() {
+    fn a_refused_sign_in_is_the_error_and_what_1password_cannot_take_now_waits() {
         let op = OnePassword::new();
         let a = Machine::new(&op);
         a.save_token("x", &token("t-1")).unwrap();
-        // Refused (a revoked service account): the error, not the Copy's token.
+        // A sync before a refresh refused (a revoked service account): the
+        // error, not the Copy's token.
         let e = a.again_with(Some("sign-in-refused")).latest_token("x");
-        assert!(e.unwrap_err().contains("authentication failed"));
-    }
+        let e = e.unwrap_err();
+        assert!(e.contains("authentication failed"), "{e}");
 
-    #[test]
-    fn a_write_1password_cannot_take_now_fails_naming_where_it_waits() {
-        let op = OnePassword::new();
-        let a = Machine::new(&op);
-        a.save_token("x", &token("t-1")).unwrap();
+        // A write 1Password cannot take now fails, naming where it waits.
         let limited = a.again_with(Some("over-budget"));
         let e = limited.save_client("x", &client("x-1")).unwrap_err();
         let pending = a.dir.join("vault-copy.pending");
@@ -1101,6 +1098,10 @@ mod tests {
         assert_eq!(a.again().client("x").unwrap(), Some(client("x-1")));
         let vault_x = kept(&op.item("sesame.x").unwrap(), is_provider_field);
         assert_eq!(item::client_of(&vault_x), None);
+        // A sync that cannot reach 1Password now: the Copy's token, not an
+        // error.
+        let t = a.again_with(Some("unreachable")).latest_token("x");
+        assert_eq!(t.unwrap(), Some(token("t-1")));
     }
 
     /// `tests/fixtures/1password-copy-55d7766`: sesame's own Copy as its code

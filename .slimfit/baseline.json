@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 5672,
-      "test_lines": 5239,
-      "tests": 118,
+      "prod_lines": 5678,
+      "test_lines": 5236,
+      "tests": 117,
       "failures": 0,
       "test_seconds": 3.081,
-      "covered_lines": 3884,
+      "covered_lines": 3891,
       "uncovered_lines": 126
     }
   },
@@ -44,6 +44,42 @@
       "test": "sesame::e2e::a_refused_token_syncs_once_and_retries_with_the_vaults",
       "hash": "8d63bbd15a179329",
       "reason": "Its assertions (a token the provider refuses, which this machine's Copy holds as valid, makes one sync and one retry with the vault's token, no refresh, for a refreshed and a pasted token; refused with nothing newer: one sync, then told to log in) are checked by no assertion of a_refreshed_token_is_written_at_once_or_waits, which has one machine and a provider that rotates refresh tokens and never refuses an access token; its two-machine setup with a /me that refuses old tokens conflicts with that one"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::vault::tests::an_item_left_empty_is_archived",
+      "hash": "6c47ea7fd6e44e68",
+      "reason": "Its assertions (the edit then ItemsArchive call sequence, the item gone, another's field kept un-archived) have none in one_password_local_copy, which drives the binary through login/refresh and never deletes; folding them into that e2e changes its vault state and layer."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::vault::tests::an_unchanged_update_calls_nothing_and_the_normal_form_is_what_reads_back",
+      "hash": "dbfed0aaed5fa05b",
+      "reason": "Its assertions (an unchanged save calls nothing, an empty secret is no secret, the normal form reads back, as_kept_* refuse empties) have none in reads_answer_from_the_copy; folding its writes of y, z and n into that test changes what its later token(\"y\") == None and FIRST_SYNC assertions check."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::vault::tests::a_write_is_pushed_at_once_keeping_other_peoples_fields",
+      "hash": "07532638b984016f",
+      "reason": "Its assertions (others' tags, sections, category, notes and fields kept; a merge onto an item changed elsewhere) have none in the over-budget test; that test's pending write on this foreign item would check a different setup, and one test of pushed and waiting writes on it would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::vault::tests::the_lock_reopens_a_copy_another_process_wrote_and_keeps_its_own",
+      "hash": "5d59e96d980b3be7",
+      "reason": "It checks one machine's two processes (an unlocked read from the Copy as opened, a locked read reopening it, one sign-in kept across own writes); the other test checks two machines and a sync. Folding the lock into it starts from a signed-in process, so the init_client count would check another state."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::vault::tests::another_machines_write_is_read_at_a_sync_not_before",
+      "hash": "3e69de885aff5de6",
+      "reason": "Its assertions (a second machine reads its stale Copy with no call, latest_token syncs without VaultsList) have none in the e2e, which runs one machine through the binary; the e2e's stand-in vault and process boundary are a setup it cannot share."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::vault::tests::reads_answer_from_the_copy_at_any_age_with_no_core_call",
+      "hash": "78ec36ead5071a80",
+      "reason": "Its assertions (an aged Copy still answers every read with no core call, a machine with no Copy makes FIRST_SYNC once) have none in the e2e, which checks pending writes and rotation on one machine through the binary; the setups cannot be shared."
     }
   ],
   "kept_files": [
@@ -82,8 +118,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 126,
-      "test_seconds": 6.022
+      "uncovered_lines": 125,
+      "test_seconds": 5.975
     }
   }
 }

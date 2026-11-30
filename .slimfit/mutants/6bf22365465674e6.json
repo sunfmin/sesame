@@ -1,0 +1,28 @@
+{
+  "tree": "83a2e48ef7e5815cea6060ecda3870ef99857013+af33f9fc427787b3",
+  "picker": "codex:01a22a78-ec6c-74f0-b53b-63e760508cc5:default",
+  "author": "claude-code:05191ab7-0b79-52a0-8a4b-f48f868696a8:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/store/vault.rs:527:27: replace match guard e.is_transient() with false in Vault::latest_token",
+        "why": "The merged sync assertion checks an authentication refusal, so it can pass even if a transient sync failure stops falling back to the local copy.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/store/vault.rs:456:30: replace match guard self.kept(title, ours)? == *want with true in Vault::push",
+        "why": "The over-budget case checks where a write waits and may miss a reconciliation attempt that accepts stored fields differing from the requested update.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "src/store/vault.rs:1079: a_sync_before_a_refresh_refused_by_1password_is_the_error",
+      "src/store/vault.rs:1089: a_write_1password_cannot_take_now_fails_naming_where_it_waits"
+    ]
+  },
+  "added_lines": 6
+}
