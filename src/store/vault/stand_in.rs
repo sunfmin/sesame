@@ -47,7 +47,8 @@ impl Stand {
     }
 
     /// This one with `fault` (`over-budget`), or `sign-in-refused`: every
-    /// sign-in is refused, as one with a revoked token.
+    /// sign-in is refused, as one with a revoked token; or `unreachable`:
+    /// every call after the sign-in fails as the network does.
     #[cfg(test)]
     pub fn with_fault(self, fault: &'static str) -> Stand {
         Stand {
@@ -198,6 +199,12 @@ impl Core for Stand {
         let call = &inv["invocation"]["parameters"];
         let method = call["name"].as_str().unwrap_or_default();
         self.log(method, |n, writes| {
+            if self.faulty("unreachable") {
+                return Err(error(
+                    "Unreachable",
+                    "error sending request: connection refused",
+                ));
+            }
             if WRITES.contains(&method) {
                 let max = std::env::var(MAX_WRITES_VAR)
                     .ok()
