@@ -78,6 +78,14 @@
       "commits_90d": 23,
       "commits_total": 23,
       "reason": "vault.rs is the 1Password store behind Store's provider-level interface (client, token, latest_token, save_login, keep_token, delete_*, provider_fields, locked): one call each, hiding opcore's Copy, when it syncs (on demand, ADR 0006), the machine lock and reopening a Copy another process wrote, and the write path (stage on the Copy, push, recreate an item archived elsewhere, the Landed/Waits/Refused outcome and its error or warning). It was already deepened twice: the item layout to vault::item (sesame#47), the local copy to vault::copy (sesame#55), which sesame#84 then replaced with opcore's Copy, so its churn is that redesign, not one concept spread around. What is left are one concept each: Backend (the Core the Copy signs in on, wasm or the tests' stand-in), retire_old_copy (the one-time migration, its reading in vault::old_copy), stage/push/write (one write). save_client/save_token are Store's interface, one line onto save_login. Tests drive Vault through its private constructor on the stand-in Core, the module's own seam. Deletion test: deleting it spreads sync, lock and write outcome over every Store call; splitting Backend or the write path out would only move lines."
+    },
+    {
+      "suite": "rust",
+      "file": "src/providers/built_in.rs",
+      "prod_lines": 658,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "built_in.rs is a data table, not logic: its interface is one call, all(), which providers.rs layers stored fields over (effective, own_changes); behind it are the eight built-in definitions (figma, github, google, hubspot, jira, linear, notion, slack), each one Provider literal whose doc comment records the provider's quirks and sources. Most of its 658 prod lines are setup prose, URLs and scope lists, one home per fact (setup details use {callback}/{scopes} so neither is written twice; strings/params/step are its only helpers). Its 90-day churn is new built-ins (hubspot, public GitHub client) and new Provider fields landing once per built-in, which is the point of writing every field in every literal: a new field fails to compile until each built-in states its value, where a ..Default base would let it default silently. No pass-through, no test reaching past it (providers.rs tests read all()). Deletion test: removing it moves the definitions elsewhere; splitting it per provider or adding a shared base only moves lines or hides each provider's choice."
     }
   ],
   "measured": {
