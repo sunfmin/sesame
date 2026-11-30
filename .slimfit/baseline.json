@@ -80,6 +80,17 @@
       "reason": "vault.rs is the 1Password store behind Store's provider-level interface (client, token, latest_token, save_login, keep_token, delete_*, provider_fields, locked): one call each, hiding opcore's Copy, when it syncs (on demand, ADR 0006), the machine lock and reopening a Copy another process wrote, and the write path (stage on the Copy, push, recreate an item archived elsewhere, the Landed/Waits/Refused outcome and its error or warning). It was already deepened twice: the item layout to vault::item (sesame#47), the local copy to vault::copy (sesame#55), which sesame#84 then replaced with opcore's Copy, so its churn is that redesign, not one concept spread around. What is left are one concept each: Backend (the Core the Copy signs in on, wasm or the tests' stand-in), retire_old_copy (the one-time migration, its reading in vault::old_copy), stage/push/write (one write). save_client/save_token are Store's interface, one line onto save_login. Tests drive Vault through its private constructor on the stand-in Core, the module's own seam. Deletion test: deleting it spreads sync, lock and write outcome over every Store call; splitting Backend or the write path out would only move lines."
     }
   ],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "src/store/vault.rs",
+      "start": 91,
+      "end": 94,
+      "function": "Backend::core",
+      "hash": "2849c23040a62b0a",
+      "reason": "Backend::core's Wasm arm builds 1Password's real WASM Core on the first sign-in: the production path, reached only by signing in to real 1Password as a service account over the network. Every test signs in on the stand-in Core (stand_in::DIR_VAR), the module's seam, so a fast test could only construct the Wasm Core, not assert what it decides (a lazily made Core that then talks to 1Password)."
+    }
+  ],
   "measured": {
     "rust": {
       "uncovered_lines": 126,
