@@ -294,6 +294,11 @@
     "source": "docs/adr/0004-1password-through-opcore.md:26",
     "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
   },
+  "ca06783349b7": {
+    "mark": "promise",
+    "sentence": "**`locked` serializes, nothing more**: writes go through to 1Password, which has no transaction, so an error midway undoes none of them; `sesame.db` keeps the same rule (it commits what was written), so no caller comes to rely on a rollback only one store gives.",
+    "source": "docs/adr/0002-1password-local-copy.md:83"
+  },
   "ca23f22c90d6": {
     "mark": "not",
     "sentence": "Undo: remove `tests/budget.rs`, `docs/budget.md` and `scripts/e2e.sh`; the stand-in's ` refused` is read only by the tests.",
