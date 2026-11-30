@@ -5,13 +5,6 @@
       "sesame.lock"
     ]
   },
-  "docs/adr/0002-1password-local-copy.md": {
-    "bytes": 7258,
-    "paragraph": 1053,
-    "pointers": [
-      "sesame.lock"
-    ]
-  },
   "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md": {
     "local_refs": 2,
     "pointers": [
