@@ -80,6 +80,84 @@
       "test": "sesame::bin/sesame::store::vault::tests::reads_answer_from_the_copy_at_any_age_with_no_core_call",
       "hash": "78ec36ead5071a80",
       "reason": "Its assertions (an aged Copy still answers every read with no core call, a machine with no Copy makes FIRST_SYNC once) have none in the e2e, which checks pending writes and rotation on one machine through the binary; the setups cannot be shared."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::a_refused_code_most_likely_expired",
+      "hash": "45b9c59063f0c103",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check code_refused's expired-code wording, which authorize_url's test never calls; no setup to share, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::api_headers_merge",
+      "hash": "2650ddcd06302f45",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check api_headers' merging of given headers, not token_request's refresh endpoints; no setup shared, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::authorize_url_carries_scopes_pkce_and_params",
+      "hash": "d61e5df37a0351a0",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check authorize_url's query (scope joining, PKCE, extra params), not the refresh request; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::token_from_a_code_exchange",
+      "hash": "8dcc7f2d6a51e76b",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from on successful answers (Slack authed_user, Notion workspace), the refusals test only failures; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::token_from_a_refresh_keeps_what_it_leaves_out",
+      "hash": "4ddaa79894daedf1",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from merging a refresh answer into the previous token, which the code-exchange test (no previous) never checks"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::code_exchange_by_client_auth_and_token_body",
+      "hash": "db2b5e1c635765ad",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the code grant's request (client auth, body format, PKCE), not api_url's host check; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::device_poll_answers",
+      "hash": "16799bada8c296a7",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check device_poll's pending/slow_down/expiry answers, not the code grant's request; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::device_requests",
+      "hash": "555c30bf21108ee0",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the device grants' requests (device_url, device_code grant, no device_url refusal), which the code-exchange test does not build"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::jira_sites",
+      "hash": "ac79ff27d0bc81ee",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check pick_site and the site in the Jira API base, not the host allowlist; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::error_fields_fail_only_when_not_empty",
+      "hash": "4ec1ead2a50a9df5",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check error_in on API answers, not token_request; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::refresh_goes_to_the_refresh_endpoint",
+      "hash": "284228b7da506c09",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the refresh grant's endpoint and body per provider, the code-exchange test only the code grant; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::token_from_refusals",
+      "hash": "1df1de1beff7abfb",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from's refusals (Slack ok:false, non-JSON, no access_token), not error_in; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::wire::tests::who_signed_in",
+      "hash": "ade5a6e70df3efe9",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check identity_from per provider and its refusals, not error_in; a merge would hide which failed"
     }
   ],
   "kept_files": [
@@ -138,7 +216,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 125,
-      "test_seconds": 5.975
+      "test_seconds": 7.12
     }
   }
 }
