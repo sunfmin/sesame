@@ -34,6 +34,11 @@
     "source": "docs/adr/0006-opcores-copy-on-demand.md:46",
     "why": "a limit the decision states (what opcore does not give), no promise of sesame's"
   },
+  "12017d061262": {
+    "mark": "not",
+    "sentence": "With ADR 0001 alone every `sesame api` / `token` read two items, about a second each against real 1Password, and the account allows 1000 requests a day for everything.",
+    "source": "docs/adr/0002-1password-local-copy.md:14"
+  },
   "150a41bfe2ae": {
     "mark": "not",
     "sentence": "Definitions change only by a person's command, so a lost update between two machines editing definitions at the same moment is accepted.",
@@ -180,6 +185,11 @@
     "mark": "promise",
     "sentence": "**`token`** prints a valid access token alone, refreshed if it expires within a minute.",
     "source": "README.md:145"
+  },
+  "8a99b83e0082": {
+    "mark": "promise",
+    "sentence": "A change on another machine reaches this one only when it syncs (ADR 0006 says when); until then this machine uses what it has.",
+    "source": "docs/adr/0002-1password-local-copy.md:53"
   },
   "8bb2a55bc833": {
     "mark": "promise",
@@ -350,6 +360,11 @@
     "sentence": "The binaries were only ad hoc signed, so Gatekeeper rejected a copy downloaded in a browser.",
     "source": "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md:11",
     "why": "history: how cuts were signed before sesame#33, not a promise of what sesame does now"
+  },
+  "e8869f8f7deb": {
+    "mark": "promise",
+    "sentence": "The copy reaches disk only sealed with an AEAD, its key derived from the service account token.",
+    "source": "docs/adr/0002-1password-local-copy.md:31"
   },
   "e9d2cba057b1": {
     "mark": "not",

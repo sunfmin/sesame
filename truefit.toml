@@ -219,3 +219,17 @@ name = "stand-in-costs-are-opcores"
 says = "Each method's cost is read from opcore's decision record 1, in the opcore source `Cargo.lock` pins, where opcore measured it on the real Core; sesame keeps no copy of the numbers, so an opcore bump that changes them changes the table."
 source = "docs/adr/0005-every-commands-budget-is-recorded.md:15"
 check = ["test"]
+
+# e2e one_password_local_copy (no secret in plaintext under either config dir); store/vault.rs reads_answer_from_the_copy_at_any_age_with_no_core_call (the Copy opens with a Sealer keyed on the service account token)
+[[promise]]
+name = "copy-sealed-under-service-account-token"
+says = '''The copy reaches disk only sealed with an AEAD, its key derived from the service account token.'''
+source = "docs/adr/0002-1password-local-copy.md:31"
+check = ["test"]
+
+# store/vault.rs another_machines_write_is_read_at_a_sync_not_before; e2e one_password_local_copy (B reads A's change only at its refresh or providers)
+[[promise]]
+name = "other-machines-change-waits-for-a-sync"
+says = '''A change on another machine reaches this one only when it syncs (ADR 0006 says when); until then this machine uses what it has.'''
+source = "docs/adr/0002-1password-local-copy.md:53"
+check = ["test"]
