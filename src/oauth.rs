@@ -437,3 +437,65 @@ pub fn refresh(
     }
     wire::token_from(p, &text, Some(token), now())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Answers the one request it gets with `status` and `body`, on a
+    /// loopback port in this process; returns its base URL.
+    fn answer_once(status: &'static str, body: &'static str) -> String {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let mut len = 0;
+            loop {
+                let mut line = String::new();
+                r.read_line(&mut line).unwrap();
+                if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    len = v.trim().parse().unwrap();
+                }
+                if line.trim().is_empty() {
+                    break;
+                }
+            }
+            std::io::Read::read_exact(&mut r, &mut vec![0; len]).unwrap();
+            let reply = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            s.write_all(reply.as_bytes()).unwrap();
+        });
+        base
+    }
+
+    /// A refresh the endpoint refuses gives no token: the error carries the
+    /// endpoint's status and answer and names the login that fixes it.
+    #[test]
+    fn a_refused_refresh_asks_for_login_again() {
+        let mut p = crate::providers::built_in("github");
+        p.token_url = format!(
+            "{}/token",
+            answer_once("400 Bad Request", "bad_refresh_token")
+        );
+        p.refresh_url = None;
+        let token = Token {
+            access_token: "a".into(),
+            refresh_token: Some("r".into()),
+            expires_at: None,
+            scope: None,
+            resource_id: None,
+            resource_name: None,
+            account: None,
+            pasted: false,
+        };
+        let store = Store::in_memory().unwrap();
+        let err = refresh(&store, "github", &p, &token, "r".into()).unwrap_err();
+        assert_eq!(
+            err,
+            "refresh endpoint answered 400 Bad Request: bad_refresh_token\nRun `sesame login github` again."
+        );
+    }
+}
