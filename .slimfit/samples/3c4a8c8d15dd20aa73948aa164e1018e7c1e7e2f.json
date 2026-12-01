@@ -1,0 +1,17 @@
+{
+  "tip": "3c4a8c8d15dd20aa73948aa164e1018e7c1e7e2f",
+  "from": "cbdc2f6c4dbdb85e75fc5ed540fbb272557e562b",
+  "pool": 2,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/store/vault/stand_in.rs:198:9: replace <impl Core for Stand>::invoke -> Result<String, Failure> with Ok(String::new())",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/store/vault/stand_in.rs:198:9: replace <impl Core for Stand>::invoke -> Result<String, Failure> with Ok(\"xyzzy\".into())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
