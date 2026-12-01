@@ -11,13 +11,7 @@
       "ADR 0013"
     ]
   },
-  "factorium.toml": {
-    "local_refs": 1
-  },
   "rust-toolchain.toml": {
-    "local_refs": 1
-  },
-  "truefit.toml": {
     "local_refs": 1
   }
 }

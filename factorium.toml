@@ -17,8 +17,11 @@ limit = 2700
 
 # slimfit's, truefit's and docfit's tasks and a sample of landed changes'
 # mutants, filed as issues while the host is idle (SPEC §1.16). No steps: no
-# check is too slow for the gate. every/limit from the times measured on
-# sesame#12 (its comment).
+# check is too slow for the gate (the suite ran in 3.8s). every/limit from
+# times measured 2026-11-20 (slimfit 0.1.23, 18 cores, busy host): the tasks
+# line in a fresh clone with no target/ took 284.9s wall at background
+# priority; warm, `slimfit next --all` 13s and `--sample 5` 138s. every: one
+# sample a day covers a day of landings. limit: about 6x the cold run.
 # The version lines come first: factorium reads the answers as one run of JSON
 # from the first `{` line, so a line between them would hide truefit's.
 [idle]
