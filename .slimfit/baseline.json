@@ -122,6 +122,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "built_in.rs is a data table, not logic: its interface is one call, all(), which providers.rs layers stored fields over (effective, own_changes); behind it are the eight built-in definitions (figma, github, google, hubspot, jira, linear, notion, slack), each one Provider literal whose doc comment records the provider's quirks and sources. Most of its 658 prod lines are setup prose, URLs and scope lists, one home per fact (setup details use {callback}/{scopes} so neither is written twice; strings/params/step are its only helpers). Its 90-day churn is new built-ins (hubspot, public GitHub client) and new Provider fields landing once per built-in, which is the point of writing every field in every literal: a new field fails to compile until each built-in states its value, where a ..Default base would let it default silently. No pass-through, no test reaching past it (providers.rs tests read all()). Deletion test: removing it moves the definitions elsewhere; splitting it per provider or adding a shared base only moves lines or hides each provider's choice."
+    },
+    {
+      "suite": "rust",
+      "file": "src/wire.rs",
+      "prod_lines": 736,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Already deep: a pure functional core (authorize_url, token_request, token_from, code_refused, device_code/device_poll, identity_from, pick_site, api_url/allows_host, api_body/api_headers, lacks_scope, error_in). Each function hides real rules (PKCE, Basic vs body client auth, form vs JSON token bodies, token_path fallback and fields kept from the previous token, RFC 8628 pending/slow_down/expiry, JSON-pointer fields, host allow-list with wildcards) behind a few arguments. Its two callers (oauth.rs, api.rs) only send what it builds, with no pass-throughs, and the tests go through the public functions, one row per provider quirk. Its 90-day churn is logic moved INTO it under test (sesame#43 device flow, #13 api body). Splitting it into OAuth and API halves would spread one concept (what a Provider's fields mean on the wire) over two shallower modules and change no interface."
     }
   ],
   "kept_spans": [
