@@ -1040,4 +1040,26 @@ mod tests {
         let e = effective("a", None, &f).unwrap_err();
         assert!(e.contains("missing field `token_url`"), "{e}");
     }
+
+    /// A second `add` of a name is refused and keeps the first definition:
+    /// `set` is how a provider changes.
+    #[test]
+    fn add_refuses_a_provider_that_exists() {
+        let store = Store::in_memory().unwrap();
+        let def = |base: &str| {
+            fields(json!({
+                "auth_url": format!("https://{base}/auth"),
+                "token_url": format!("https://{base}/token"),
+                "api_base": format!("https://{base}"),
+                "hosts": [base],
+            }))
+        };
+        add(&store, "mine", def("a.example")).unwrap();
+        let e = add(&store, "mine", def("b.example")).unwrap_err();
+        assert!(
+            e.contains("provider `mine` exists") && e.contains("sesame provider set mine"),
+            "{e}"
+        );
+        assert_eq!(all(&store).unwrap()["mine"].api_base, "https://a.example");
+    }
 }
