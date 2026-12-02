@@ -10,8 +10,5 @@
       ".github/workflows/README.md",
       "ADR 0013"
     ]
-  },
-  "rust-toolchain.toml": {
-    "local_refs": 1
   }
 }
