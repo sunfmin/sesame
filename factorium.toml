@@ -15,16 +15,18 @@ formula = "sunfmin/tap/sesame"
 # The host's build, then the tap's run (release.sh waits at most 2400s).
 limit = 2700
 
-# slimfit's, truefit's and docfit's tasks and a sample of landed changes'
+# slimfit's, truefit's, docfit's and agent-cli's tasks and a sample of landed changes'
 # mutants, filed as issues while the host is idle (SPEC §1.16). No steps: no
 # check is too slow for the gate (the suite ran in 3.8s). every/limit from
 # times measured 2026-11-20 (slimfit 0.1.23, 18 cores, busy host): the tasks
 # line in a fresh clone with no target/ took 284.9s wall at background
 # priority; warm, `slimfit next --all` 13s and `--sample 5` 138s. every: one
 # sample a day covers a day of landings. limit: about 6x the cold run.
+# agent-cli's: the repo's drift from agent-cli's rules, `agent-cli next --all`
+# (0.003s measured 2026-12-04), so the limit stays.
 # The version lines come first: factorium reads the answers as one run of JSON
 # from the first `{` line, so a line between them would hide truefit's.
 [idle]
-tasks = "slimfit --version && truefit --version && docfit --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all"
+tasks = "slimfit --version && truefit --version && docfit --version && agent-cli --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && agent-cli next --all"
 every = 86400
 limit = 1800
