@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Writes**, under the lock: one list; a `get_all` only when the item's `updatedAt` is not the copy's, else the copy's item (kept whole) is written over.",
+  "source": "docs/adr/0004-1password-through-opcore.md:26",
+  "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
+}

@@ -66,6 +66,7 @@ says = '''**`api`** sends the token only to the provider's `hosts`; a 401 trigge
 source = "README.md:141"
 check = ["test"]
 why = "one command's own sequence: the retry is a single call in source.rs after its own 401, nothing runs at once or out of sesame's order; the unit test drives the 401 and counts the refreshes"
+why_forever = true
 
 # refresh.rs decide_table, stale_token_is_refreshed_and_stored
 [[promise]]
@@ -198,6 +199,7 @@ says = '''**It syncs** only before a refresh (`latest_token`), for `sesame provi
 source = "docs/adr/0006-opcores-copy-on-demand.md:18"
 check = ["test"]
 why = "each sync is a step of one command's sequence, and the retry is one call made again in that process after it; no two of them run at once or out of the order the tests drive"
+why_forever = true
 
 # e2e a_refused_token_syncs_once_and_retries_with_the_vaults, one_password_local_copy (B reads A's change only at its refresh or providers)
 [[promise]]

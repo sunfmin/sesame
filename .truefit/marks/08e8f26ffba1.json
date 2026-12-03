@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**Service** = one API of a provider, reached with the provider's client and token: Google's are `drive`, `docs`, `youtube`, `calendar` and `gmail`. A service has its own `api_base` and scopes, and its name is used like a provider's (the two share one namespace). `sesame login <service>` signs in to the provider asking for the scopes already granted plus the service's (Google adds `include_granted_scopes=true`), and the new token replaces the old one; `sesame login google` alone asks only for `openid email`. A call refused with a 403 for a missing scope says which `sesame login <service>` adds it.",
+  "source": "README.md:85"
+}

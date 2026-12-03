@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The binaries were only ad hoc signed, so Gatekeeper rejected a copy downloaded in a browser.",
+  "source": "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md:11",
+  "why": "history: how cuts were signed before sesame#33, not a promise of what sesame does now"
+}

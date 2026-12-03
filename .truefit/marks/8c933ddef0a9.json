@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Rejected: every command would read every item (above).",
+  "source": "docs/adr/0001-1password-vault-store.md:70",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}

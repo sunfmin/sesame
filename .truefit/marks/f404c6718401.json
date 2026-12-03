@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Felix, 2026-11-27 (control session): one package for optokens and sesame, on the 1Password SDK's core WebAssembly (github.com/sunfmin/opcore), spending as few reads and writes as it can, items as the SDK's structs (「应该直接用结构体，不应该用 Json」). Through `op`, a sync read each moved item alone, and every write read its item first.",
+  "source": "docs/adr/0004-1password-through-opcore.md:8",
+  "why": "a description of how the tests run, or a decision's context: no behaviour a run could break"
+}

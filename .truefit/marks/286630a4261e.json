@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "(Written as \"without them op wipes them\"; op 2.42.0 keeps an item's tags on an edit without `tags`: only that edit's printed answer shows none.",
+  "source": "docs/adr/0001-1password-vault-store.md:51"
+}

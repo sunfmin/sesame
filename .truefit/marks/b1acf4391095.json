@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Rejected: every command would read every item.",
+  "source": "docs/adr/0001-1password-vault-store.md:43",
+  "why": "a description, the rationale or history of a design, not a promise of sesame's own that a run could break (reworded from the marks it had before ADR 0001 was cut)"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The account's 1000 requests a day count every read and write (opcore's decision record 7, measured 2026-11-28). Until now the only numbers were ADR 0004's one-off table.",
+  "source": "docs/adr/0005-every-commands-budget-is-recorded.md:7",
+  "why": "description of what the tests and the script do, rationale, or how to undo: nothing a run of sesame could break"
+}

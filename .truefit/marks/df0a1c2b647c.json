@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`sesame-providers`: every provider's fields, in one item, because resolving any name needs every provider's fields: one read, not one per provider.",
+  "source": "docs/adr/0001-1password-vault-store.md:24",
+  "why": "a description, the rationale or history of a design, not a promise of sesame's own that a run could break (reworded from the marks it had before ADR 0001 was cut)"
+}

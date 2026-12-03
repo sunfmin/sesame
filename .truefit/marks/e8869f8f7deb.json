@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The copy reaches disk only sealed with an AEAD, its key derived from the service account token.",
+  "source": "docs/adr/0002-1password-local-copy.md:31"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "What opcore lacks, so sesame does too: why a push waits is not reported; a failed push is retried on factum's backoff (1 s, doubling), so a process within it leaves the write waiting; every staged write warns that it is staged, even when pushed at once.",
+  "source": "docs/adr/0006-opcores-copy-on-demand.md:46",
+  "why": "a limit the decision states (what opcore does not give), no promise of sesame's"
+}

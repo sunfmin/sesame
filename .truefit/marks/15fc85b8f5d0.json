@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Named but unusable (no token, no `op`, a vault the account cannot read) is an error naming what is missing; never a silent `sesame.db`.",
+  "source": "docs/adr/0001-1password-vault-store.md:23"
+}

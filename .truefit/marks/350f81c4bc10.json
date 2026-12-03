@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "service account**, whose token is `OP_SERVICE_ACCOUNT_TOKEN`. Every machine with the same two variables uses the same logins; on disk there is only an encrypted copy of the vault's sesame items (below) and an empty lock file, `sesame.lock`. Unset, sesame uses `sesame.db` as before.",
+  "source": "README.md:177"
+}

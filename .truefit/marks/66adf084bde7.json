@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A write happens only when what sesame keeps in the item changed, and a write is one `create`/`edit`/`delete` with the whole item.",
+  "source": "docs/adr/0001-1password-vault-store.md:41"
+}

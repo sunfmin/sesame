@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**Secrets** (clients and tokens) and provider definitions are stored **in plaintext** in one SQLite database, `~/.config/sesame/sesame.db` (`$SESAME_CONFIG_DIR/sesame.db` when set), protected only by file permissions, as gcloud does: the file is 0600, the directory 0700.",
+  "source": "README.md:130"
+}

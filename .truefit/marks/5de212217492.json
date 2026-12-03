@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Only then is `sesame.db` renamed to `sesame.db.migrated-<date>`, not deleted: it prints how to go back (unset `SESAME_1PASSWORD_VAULT`, rename it back) and, since it still holds the secrets in plaintext, how to delete it once sesame works from the vault.",
+  "source": "README.md:212"
+}

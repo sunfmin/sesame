@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Before refreshing a token sesame syncs: it lists the vault once and reads only the items whose version moved, so a token another machine already refreshed is used without refreshing again, and another machine's `client`, `provider set` or `logout` arrives too.",
+  "source": "README.md:242"
+}

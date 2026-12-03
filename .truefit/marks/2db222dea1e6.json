@@ -1,0 +1,6 @@
+{
+  "kind": "model-owed",
+  "mark": "not",
+  "summary": "2 promises of what runs at once or out of order are held by cheaper checks, and the repo has no model: syncs-only-on-demand, token-only-to-provider-hosts",
+  "why": "Neither promise is about an order sesame does not choose. syncs-only-on-demand says at which steps of a command a sync happens: each is a call in that command's own single-threaded sequence (latest_token, providers, a create, a refused token), taken under this machine's file lock, so another process can change what a sync reads but never whether or when it runs. token-only-to-provider-hosts is one sesame api call: the host check precedes the send, and the one refresh-and-retry follows its own 401 in the same thread. The only threads (oauth.rs login listener, sqlite.rs test) touch neither; tests drive each step."
+}

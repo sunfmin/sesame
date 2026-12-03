@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The tests reach 1Password only through a stand-in Core (`src/store/vault/stand_in.rs`). `tests/e2e.rs` runs the whole flow against a fake provider on 127.0.0.1.",
+  "source": "README.md:284",
+  "why": "a description of how the tests run, or a decision's context: no behaviour a run could break"
+}

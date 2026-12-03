@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The account's 1000 requests a day count every read and write (opcore's decision record 7): a sync nobody asked for spends them.",
+  "source": "docs/adr/0006-opcores-copy-on-demand.md:9",
+  "why": "a decision's context: no behaviour a run could break"
+}

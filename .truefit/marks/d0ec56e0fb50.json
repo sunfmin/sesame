@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "when the copy is older than `COPY_LIFE` (1 h), so a provider whose token never expires (GitHub's, a pasted one) still sees another machine's change within the hour;",
+  "source": "docs/adr/0002-1password-local-copy.md:64",
+  "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
+}

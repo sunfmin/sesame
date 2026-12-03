@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**`locked` serializes, nothing more** (sesame#11): writes go through to 1Password, which has no transaction, so an error midway undoes none of them; `sesame.db` keeps the same rule (it commits what was written), so no caller comes to rely on a rollback only one store gives.",
+  "source": "docs/adr/0002-1password-local-copy.md:81"
+}

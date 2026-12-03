@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`sesame providers` says which is used (`built-in client` or `your client`), and `sesame provider show` marks `public_client_id` with `in_use`. With a `device_url`, the built-in client signs in only through the device flow: GitHub's code exchange on the loopback redirect needs the secret, so `--browser` needs your own client.",
+  "source": "README.md:115"
+}

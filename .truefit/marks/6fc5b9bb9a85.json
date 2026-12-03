@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "With ADR 0001 alone every `sesame api` / `token` read two items, about a second each against real 1Password (measured 2026-11-20: `op item get` 1.15 s, `item list` 0.9 s, `item create` 1.8 s, `item edit` 1.7 s), and the account allows 1000 requests a day for everything.",
+  "source": "docs/adr/0002-1password-local-copy.md:10",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}

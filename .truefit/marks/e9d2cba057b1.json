@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Move what `sesame.db` holds into the vault**, so you keep your logins instead of signing in to every provider again:",
+  "source": "README.md:199",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Writes** go through: under the machine's lock the item is read afresh (by id when the copy knows it), written (`create` / `edit` / archive, as in ADR 0001, only if what sesame keeps changed), then the copy is made what was written, version included, and saved.",
+  "source": "docs/adr/0002-1password-local-copy.md:35",
+  "why": "superseded by ADR 0004 (opcore): no op children, and a write reads its item only when the list shows it changed (promise write-through-under-lock)"
+}

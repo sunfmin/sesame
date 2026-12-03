@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "An access-token-only cache (the issue's first scope) cannot reach 0 calls: resolving the provider reads the definitions from the vault too.",
+  "source": "docs/adr/0002-1password-local-copy.md:16",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}
