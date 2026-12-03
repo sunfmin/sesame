@@ -813,6 +813,29 @@ mod tests {
     }
 
     #[test]
+    fn the_update_command_takes_the_same_flags() {
+        let ids = |cmd: clap::Command| -> Vec<String> {
+            cmd.get_arguments()
+                .map(|a| a.get_id().to_string())
+                .collect()
+        };
+        let update = FieldFlags::augment_args_for_update(clap::Command::new("t"));
+        assert_eq!(
+            ids(update),
+            ids(FieldFlags::augment_args(clap::Command::new("t")))
+        );
+        let m = FieldFlags::augment_args_for_update(clap::Command::new("t").no_binary_name(true))
+            .try_get_matches_from(["--drop-service", "x"])
+            .unwrap();
+        let mut flags = FieldFlags::default();
+        flags.update_from_arg_matches(&m).unwrap();
+        assert_eq!(
+            flags.0.get(&format!("{SERVICE_FIELD}x")),
+            Some(&Value::Null)
+        );
+    }
+
+    #[test]
     fn names_and_flags_are_unique() {
         let mut names: Vec<_> = FIELDS.iter().map(|f| f.name).collect();
         let mut flags: Vec<_> = FIELDS.iter().map(|f| f.flag).collect();
