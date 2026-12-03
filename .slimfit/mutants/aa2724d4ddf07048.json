@@ -1,0 +1,7 @@
+{
+  "tree": "e3744e48faa33abfcd750fd2af4c7904e81ce6c8+d1fba762150c532c",
+  "picker": "codex:01a23bb6-7f57-7bb1-9b31-4c36d95c3dc6:default",
+  "author": "claude-code:8122b412-3e9c-5669-a704-80265c244555:opus",
+  "none": "The SQLite change only makes the error formatter private, leaving its behavior unchanged, and no mutants are listed.",
+  "added_lines": 1
+}

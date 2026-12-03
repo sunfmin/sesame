@@ -216,6 +216,14 @@
       "prod_lines": 129,
       "reason": "Store is already the deep seam: one small interface (open/open_current/locked, client/token/provider-fields CRUD) hides which backend (sesame.db or the 1Password vault, ADR 0001/0006) and its sync, lock and write-through rules; callers never name a backend. The per-method match is the facade's whole job, two closed variants; a trait would only move it. Its 90-day churn is the vault backend arriving (sesame#2..#59), not a leaky interface.",
       "suite": "rust"
+    },
+    {
+      "commits_90d": 10,
+      "commits_total": 10,
+      "file": "src/store/sqlite.rs",
+      "prod_lines": 285,
+      "reason": "Already deep: its interface is the Store's CRUD (client, token, provider fields, logins, locked) and hides SQL, the 0700/0600 permissions, append-only migrations in a rollback transaction, the busy-timeout lock and the in-memory image; tests go through that interface. Its churn was the vault work (old Copy, migrate) reusing it, not this module's shape. The only leak, a pub err for callers' own tables that none used, is now private; conn() stays for old_copy's one read of its own legacy table.",
+      "suite": "rust"
     }
   ],
   "kept_spans": [
