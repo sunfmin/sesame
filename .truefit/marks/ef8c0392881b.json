@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**`logout`** deletes the local token only; to revoke it, remove the app's access on the provider's side (Google account permissions, Atlassian connected apps, Notion's Settings > Connections, GitHub's Settings > Applications, the Slack app's page).",
+  "source": "README.md:137"
+}

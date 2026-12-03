@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`store migrate` copies every client, token and provider field, one write per provider (and one for all provider fields), within the service account's write budget.",
+  "source": "README.md:207"
+}

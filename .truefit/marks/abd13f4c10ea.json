@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Among the fields: how the scopes are joined in the authorization URL (`--scope-separator ,` for Linear), and which fields of a 2xx JSON answer still mean failure (`--error-field errors` for GraphQL). `sesame provider add --help` lists every field; `add` and `set` refuse an invalid value before writing anything, and a fixed `--redirect-port` another provider already uses.",
+  "source": "README.md:67"
+}

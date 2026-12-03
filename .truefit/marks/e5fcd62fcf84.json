@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**Per day**, a machine spends about 2 requests per refresh: a provider with hour-long tokens used all day long is ~24 refreshes, ~50 requests; one whose token does not expire, at most 24 hourly syncs.",
+  "source": "README.md:255"
+}

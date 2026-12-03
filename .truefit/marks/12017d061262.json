@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "With ADR 0001 alone every `sesame api` / `token` read two items, about a second each against real 1Password, and the account allows 1000 requests a day for everything.",
+  "source": "docs/adr/0002-1password-local-copy.md:14"
+}

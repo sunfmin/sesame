@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Once a provider you added is built in, only the fields where yours differ from the built-in count as your changes; your client and token stay.",
+  "source": "README.md:82"
+}

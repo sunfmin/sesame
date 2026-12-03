@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Why the definitions are one item**: resolving any name (a service shares a namespace with providers, and a person may add services to any provider) needs every provider's fields.",
+  "source": "docs/adr/0001-1password-vault-store.md:33",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}

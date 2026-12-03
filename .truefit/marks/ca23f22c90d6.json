@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Undo: remove `tests/budget.rs`, `docs/budget.md` and `scripts/e2e.sh`; the stand-in's ` refused` is read only by the tests.",
+  "source": "docs/adr/0005-every-commands-budget-is-recorded.md:34",
+  "why": "description of what the tests and the script do, rationale, or how to undo: nothing a run of sesame could break"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**`token`** prints a valid access token alone, refreshed if it expires within a minute.",
+  "source": "README.md:145"
+}

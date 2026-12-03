@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Sync**: one list, one `get_all` of every item whose `updatedAt` is not the copy's, the forced one, and the unlisted ones the copy has.",
+  "source": "docs/adr/0004-1password-through-opcore.md:24",
+  "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
+}

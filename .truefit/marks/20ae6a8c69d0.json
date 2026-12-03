@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**`api`** sends the token only to the provider's `hosts`; a 401 triggers one refresh and retry.",
+  "source": "README.md:141"
+}

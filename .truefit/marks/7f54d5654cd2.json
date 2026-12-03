@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Every field is one row of the field table in [`src/providers/fields.rs`](src/providers/fields.rs): its flag, type, check, and the question to answer about a platform to fill it in.",
+  "source": "README.md:72",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}

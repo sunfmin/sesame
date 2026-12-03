@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Failing the live check on the account's requests too: the account is shared by every token of it, so another process's requests show in the delta; the script marks that difference and fails only on the token's own reads and writes.",
+  "source": "docs/adr/0005-every-commands-budget-is-recorded.md:26",
+  "why": "description of what the tests and the script do, rationale, or how to undo: nothing a run of sesame could break"
+}

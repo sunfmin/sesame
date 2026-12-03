@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is written to a file beside it and renamed over it, under the lock, so a reader never sees half of one.",
+  "source": "docs/adr/0002-1password-local-copy.md:77",
+  "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
+}

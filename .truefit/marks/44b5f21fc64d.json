@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A change on another machine reaches this one at its next refresh (about an hour for Google, sooner for shorter tokens), at its next `sesame providers`, or within `COPY_LIFE`. Until then this machine uses what it has; a token revoked elsewhere is learned of from the provider's 401, which syncs and refreshes.",
+  "source": "docs/adr/0002-1password-local-copy.md:106",
+  "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A cut needs no tap token on the host: only `gh` logged in as a user who may push sesame and dispatch the tap's workflow.",
+  "source": "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md:39"
+}

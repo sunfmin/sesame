@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Tested against a fake `op` in `tests/e2e.rs`: every command, no secret under the config dir or in any `op` argv, call and write counts, the three errors.",
+  "source": "docs/adr/0001-1password-vault-store.md:77",
+  "why": "a description of how the tests run, or a decision's context: no behaviour a run could break"
+}

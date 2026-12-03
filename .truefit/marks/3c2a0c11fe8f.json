@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The copy lives in memory (`rusqlite` `serialize`) and reaches disk only as `<config_dir>/1password-copy`: XChaCha20-Poly1305 with a random nonce, the key HKDF-SHA256 of `OP_SERVICE_ACCOUNT_TOKEN` with the vault's name as context (`src/store/sealed.rs`). Whoever lacks the token reads nothing; whoever has it can read the vault anyway, so holding the long-lived secrets locally widens nothing.",
+  "source": "docs/adr/0002-1password-local-copy.md:68"
+}

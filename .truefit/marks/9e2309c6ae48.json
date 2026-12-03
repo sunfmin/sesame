@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`sesame.<provider>`: the provider's client and token, so two machines writing different providers never overwrite each other.",
+  "source": "docs/adr/0001-1password-vault-store.md:27"
+}

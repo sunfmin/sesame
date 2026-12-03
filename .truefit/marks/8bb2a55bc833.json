@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "An item is read at most once per process; taking the local lock forgets what was read, so a read-then-write sees the other process's write.",
+  "source": "docs/adr/0001-1password-vault-store.md:39"
+}

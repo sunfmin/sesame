@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "GitHub's built-in tokens do not expire (refreshing would need the secret). A provider with an `identity_url` records who signed in, shown by `sesame providers`. A provider that takes only https callbacks (`--redirect https-paste`, as slack) uses `https://localhost:<redirect-port>/callback`: nothing listens there, the browser says it cannot open the page, and you paste its address.",
+  "source": "README.md:119",
+  "why": "a description, the rationale or history of a design, advice to the reader, or another program's behaviour (op's, GitHub's), not a promise of sesame's own that a run could break; 150a41bfe2ae states a lost update sesame accepts"
+}

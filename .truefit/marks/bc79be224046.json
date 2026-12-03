@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The copy lives in memory (`rusqlite` `serialize`) and reaches disk only as `<config_dir>/1password-copy`: XChaCha20-Poly1305 with a random nonce, the key HKDF-SHA256 of `OP_SERVICE_ACCOUNT_TOKEN` with the vault's name as context (opcore's `Sealer`). Whoever lacks the token reads nothing; whoever has it can read the vault anyway, so holding the long-lived secrets locally widens nothing.",
+  "source": "docs/adr/0002-1password-local-copy.md:70",
+  "why": "superseded by ADR 0006: sesame's own Copy, its hour and its write path are gone"
+}
