@@ -62,17 +62,7 @@ mod tests {
 
     #[test]
     fn the_manual_is_whole() {
-        let Err(e) = agent_help::check(&manual()) else {
-            return;
-        };
-        // `provider add` and `set` take a flag per field, past the bound
-        // (ADR 0007); every other fault fails.
-        let past_the_bound = |f: &&agent_help::Fault| {
-            matches!(f, agent_help::Fault::TooManyOptions { command, .. }
-                if command == "sesame provider add" || command == "sesame provider set")
-        };
-        let faults: Vec<_> = e.faults().iter().filter(|f| !past_the_bound(f)).collect();
-        assert!(faults.is_empty(), "{faults:#?}");
+        agent_help::check(&manual()).unwrap();
     }
 
     #[test]

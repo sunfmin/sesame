@@ -12,5 +12,4 @@ ignore = ["src/**", "docs/budget.md"]
 "docs/adr/0004-1password-through-opcore.md" = "adr"
 "docs/adr/0006-opcores-copy-on-demand.md" = "adr"
 "docs/adr/0005-every-commands-budget-is-recorded.md" = "adr"
-"docs/adr/0007-provider-add-and-set-take-a-flag-per-field.md" = "adr"
 "skills/sesame/SKILL.md" = "skill"

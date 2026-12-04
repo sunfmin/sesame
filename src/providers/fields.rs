@@ -745,6 +745,7 @@ impl clap::Args for FieldFlags {
             cmd = cmd.arg(
                 clap::Arg::new(f.name)
                     .long(f.flag)
+                    .help_heading(agent_help::FIELDS)
                     .value_name(kind.value_name())
                     .help(help)
                     .value_parser(clap::builder::ValueParser::new(move |s: &str| {
