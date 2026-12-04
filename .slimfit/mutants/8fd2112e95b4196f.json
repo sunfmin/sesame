@@ -1,0 +1,7 @@
+{
+  "tree": "a06c66f5d3e89b66943843edbe1dd13ad3cf2380+d1fba762150c532c",
+  "picker": "codex:01a23f85-b5e1-7ab3-9f1d-2c615a4e8b01:default",
+  "author": "claude-code:b6819258-1c9d-56d3-9b53-a7affcdac3f6:opus",
+  "none": "The only candidate replaces the entire provider command, so the manual check would catch the missing flags without testing their FIELDS heading.",
+  "added_lines": 1
+}
