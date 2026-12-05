@@ -1,0 +1,16 @@
+{
+  "tree": "ea4de559ce705ecc8a55218ee3d2f6e9e83e2943+d1fba762150c532c",
+  "picker": "codex:01a24872-5c4e-7131-9852-2ea6a84ad224:default",
+  "author": "claude-code:27e3664a-f079-50c3-af20-6ff034a3390d:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/source.rs:111:5: replace handed -> Result<Option<(Target, Handed)>, String> with Ok(None)",
+        "why": "The new test calls definitions directly, so it can pass even if handed ignores a valid token and its provider definitions.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 3
+}
