@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 5679,
+      "prod_lines": 5703,
       "test_lines": 5332,
       "tests": 120,
       "failures": 0,
       "test_seconds": 3.081,
-      "covered_lines": 3901,
+      "covered_lines": 3914,
       "uncovered_lines": 116
     }
   },
@@ -104,12 +104,6 @@
       "test": "sesame::bin/sesame::wire::tests::token_from_a_code_exchange",
       "hash": "8dcc7f2d6a51e76b",
       "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from on successful answers (Slack authed_user, Notion workspace), the refusals test only failures; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::token_from_a_refresh_keeps_what_it_leaves_out",
-      "hash": "4ddaa79894daedf1",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from merging a refresh answer into the previous token, which the code-exchange test (no previous) never checks"
     },
     {
       "suite": "rust",
@@ -260,7 +254,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 116,
-      "test_seconds": 7.65
+      "test_seconds": 6.129
     }
   }
 }

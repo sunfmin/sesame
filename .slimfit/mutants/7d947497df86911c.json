@@ -1,0 +1,40 @@
+{
+  "tree": "e816f3e9d0d501543b274d4a6777e5ff650a3307+d1fba762150c532c",
+  "picker": "codex:01a2487e-bef3-7353-bb73-34d2f2c32baf:default",
+  "author": "claude-code:44e4311d-ee0c-54a1-873d-268aa758aeb7:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/sesame-core/src/lib.rs:73:15: replace < with == in least_life",
+        "why": "A test that requests exactly 60 seconds would miss the loss of the 60-second floor for smaller requests.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-core/src/lib.rs:83:26: replace > with >= in lasts",
+        "why": "This only changes the decision when the token has exactly the required lifetime remaining.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-core/src/lib.rs:104:24: replace match guard fresh(&t, now, refresh) with false in decide",
+        "why": "A fresh token can still be returned after an unnecessary catch-up, so a test that checks only the returned token could miss the extra store operation.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-core/src/lib.rs:111:53: replace && with || in decide",
+        "why": "A stale token found after catch-up could bypass a Within refresh just because its access token changed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-core/src/lib.rs:126:5: replace same -> bool with true",
+        "why": "Forced refresh with an unchanged token still works, while the path that reuses a replacement token found after catch-up breaks.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 84
+}
