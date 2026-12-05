@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "a6bf95e85afa2ddaf17642d8da7581ca6960aab1" }
+agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "ebc13ab3d448d011dcc4d41b5544f8bc1c0f6717" }
 base64 = "0.23.1"
 clap = { version = "4.6.7", features = ["derive"] }
 opcore = { git = "https://github.com/sunfmin/opcore", rev = "fe0f9e8ac8758704847a048f91d7070fded6adcb" }
