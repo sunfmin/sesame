@@ -170,6 +170,24 @@
       "test": "sesame::connect::a_fixed_port_is_one_providers_only",
       "hash": "82ac94293e522750",
       "reason": "No assertion maps: it checks redirect_port conflicts (built-in jira, a user provider via add and set, own port again allowed) through the binary; add_refuses_a_provider_that_exists checks a duplicate name on an in-memory store. Different behaviours; a merge would hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::sqlite::tests::concurrent_read_then_write_waits_instead_of_failing",
+      "hash": "c2d7f826e877ae75",
+      "reason": "Its one assertion (expires_at == 4 after four locked read-modify-writes from threads) checks lock serialization, which reopening_keeps_rows_and_schema_version never exercises; folding the reopen round-trip into it would put two behaviours (locking, persistence) under one name and hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::sqlite::tests::provider_fields_are_replaced_whole",
+      "hash": "05a854a1fb990579",
+      "reason": "a_fixed_port_is_one_providers_only drives the CLI in a subprocess and asserts only port conflicts; none of this test's assertions (a save replaces the whole field set, delete removes one provider and keeps the other) map, and the setups (CLI process vs in-process store) cannot be folded."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::store::sqlite::tests::reopening_keeps_rows_and_schema_version",
+      "hash": "9fb865a3f61050b5",
+      "reason": "login_call_refresh_logout drives the binary end to end and never asserts user_version == MIGRATIONS.len() or the round trip of expires_at/resource_id/pasted across a reopen; the setups (binary + fake server vs in-process store) cannot be folded."
     }
   ],
   "kept_files": [
