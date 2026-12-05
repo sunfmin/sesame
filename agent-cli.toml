@@ -1,0 +1,3 @@
+name = "sesame"
+with = ["db"]
+release = true
