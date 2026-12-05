@@ -1,75 +1,12 @@
 //! When the stored token is used as it is and when it is refreshed first.
-//! `decide` makes every such choice from what the store holds, the time and
-//! the refresh mode, and nothing else; `valid_token` runs it against the
-//! store the command opened and the provider's token endpoint.
+//! `sesame_core::decide` makes every such choice from what the store holds,
+//! the time and the refresh mode, and nothing else; `valid_token` runs it
+//! against the store the command opened and the provider's token endpoint.
 use crate::oauth;
 use crate::providers::Provider;
 use crate::standing;
 use crate::store::{Store, Token};
-
-/// The least life, in seconds, a stored token is used with: one that expires
-/// sooner is refreshed first.
-pub const MIN_LIFE: u64 = 60;
-
-/// When `valid_token` refreshes the stored token.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Refresh {
-    /// Where it expires within these seconds (never fewer than `MIN_LIFE`).
-    Within(u64),
-    /// Always: the provider refused it.
-    Now,
-}
-
-/// How far the store has been read.
-#[derive(Debug, PartialEq)]
-pub enum Read {
-    /// Once, as this machine had it.
-    First,
-    /// Again, after the store caught up with what other machines wrote;
-    /// `before` is the access token the first read found, if any.
-    CaughtUp { before: Option<String> },
-}
-
-/// What to do with the token a read found.
-#[derive(Debug, PartialEq)]
-pub enum Step {
-    /// Use it as it is.
-    Use(Token),
-    /// Let the store catch up (another machine may have logged in or
-    /// refreshed already), then read again.
-    CatchUp,
-    /// Refresh it with its refresh token.
-    Refresh(Token, String),
-    /// There is no token, even after catching up.
-    NotLoggedIn,
-    /// It must be refreshed and cannot be.
-    NoRefreshToken,
-}
-
-/// The one place each refresh rule is decided: given the token `read` found
-/// (`None` for none), the time in Unix seconds and the mode, what to do next.
-pub fn decide(token: Option<Token>, read: &Read, now: u64, refresh: Refresh) -> Step {
-    let fresh = |t: &Token| match refresh {
-        Refresh::Within(secs) => t.expires_at.is_none_or(|e| e > now + secs.max(MIN_LIFE)),
-        Refresh::Now => false,
-    };
-    match (read, token) {
-        (Read::First, Some(t)) if fresh(&t) => Step::Use(t),
-        (Read::First, _) => Step::CatchUp,
-        (Read::CaughtUp { .. }, None) => Step::NotLoggedIn,
-        (Read::CaughtUp { before }, Some(t)) => {
-            // For `Now`, any token other than the one refused is new.
-            let other = refresh == Refresh::Now && before.as_ref() != Some(&t.access_token);
-            if fresh(&t) || other {
-                return Step::Use(t);
-            }
-            match t.refresh_token.clone() {
-                Some(r) => Step::Refresh(t, r),
-                None => Step::NoRefreshToken,
-            }
-        }
-    }
-}
+pub use sesame_core::{MIN_LIFE, Read, Refresh, Step, decide};
 
 /// The stored token, refreshed first as `refresh` says. The provider's new
 /// token is returned even where it lasts less than asked: its expiry says so.
