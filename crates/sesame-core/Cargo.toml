@@ -1,0 +1,25 @@
+[package]
+name = "sesame-core"
+description = "What sesame decides without touching the world: when a stored token is used and when it is refreshed"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Flux, at the revision ./verify.sh's Flux, Homebrew's
+# sunfmin/tap/flux-toolchain, was built from: `brew info
+# sunfmin/tap/flux-toolchain` names it. Spec crates from another revision
+# fail in ways that look like the crate's own bug. All three are empty under
+# a plain `cargo build`.
+[dependencies]
+flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
+flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
+
+# `cargo flux` (through ../../verify.sh) checks every function of this crate,
+# and ../../gate.sh fails unless none is trusted or ignored.
+[package.metadata.flux]
+enabled = true
+check-overflow = "strict"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(flux)'] }

@@ -13,27 +13,13 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 pub use migrate::migrate;
+pub use sesame_core::Token;
 pub use vault::{VAULT_VAR, take_token};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Client {
     pub client_id: String,
     pub client_secret: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Token {
-    pub access_token: String,
-    pub refresh_token: Option<String>,
-    /// Unix seconds.
-    pub expires_at: Option<u64>,
-    pub scope: Option<String>,
-    pub resource_id: Option<String>,
-    pub resource_name: Option<String>,
-    /// Pasted by the person (`sesame login --token`), not from an OAuth login.
-    pub pasted: bool,
-    /// Who signed in, from the provider's `identity_url`.
-    pub account: Option<String>,
 }
 
 /// Where the store keeps its files: `$SESAME_CONFIG_DIR`, else `~/.config/sesame`.

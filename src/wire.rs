@@ -789,8 +789,9 @@ mod tests {
         assert_eq!(
             t,
             Token {
+                access_token: "access-2".into(),
                 expires_at: Some(NOW + 7776000),
-                ..previous().with_access("access-2")
+                ..previous()
             }
         );
         // Notion, Linear, HubSpot: a rotated refresh token replaces the old one.
@@ -1126,14 +1127,5 @@ mod tests {
             Some("error")
         );
         assert_eq!(error_in(&slack, br#"{"ok":true}"#), None);
-    }
-
-    impl Token {
-        fn with_access(self, access: &str) -> Token {
-            Token {
-                access_token: access.into(),
-                ..self
-            }
-        }
     }
 }
