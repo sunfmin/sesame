@@ -111,7 +111,7 @@ fn handed(name: &str) -> Result<Option<(Target, Handed)>, String> {
     if !std::env::vars_os().any(|(k, _)| k.to_string_lossy().starts_with(TOKEN_PREFIX)) {
         return Ok(None);
     }
-    let t = match providers::find_handed(definitions()?, name) {
+    let t = match providers::find_handed(definitions(std::env::var(PROVIDERS_VAR).ok())?, name) {
         Ok(t) => t,
         Err(e) if std::env::var_os(var(name)).is_some() => return Err(e),
         // Perhaps a provider of the db's, not handed.
@@ -141,9 +141,10 @@ fn handed(name: &str) -> Result<Option<(Target, Handed)>, String> {
     Ok(Some((t, Handed { var, token })))
 }
 
-/// The definitions handed in `SESAME_PROVIDERS`, as fields by provider.
-fn definitions() -> Result<BTreeMap<String, Fields>, String> {
-    let Ok(text) = std::env::var(PROVIDERS_VAR) else {
+/// The definitions handed in `SESAME_PROVIDERS` (its `text`, when set), as
+/// fields by provider.
+fn definitions(text: Option<String>) -> Result<BTreeMap<String, Fields>, String> {
+    let Some(text) = text else {
         return Ok(BTreeMap::new());
     };
     let err = |e: String| format!("{PROVIDERS_VAR}: {e}");
@@ -253,6 +254,18 @@ mod tests {
         let (t, src) = stored(&token("new", None));
         let got = src.refused_with(&t, &token("old", None), no_refresh);
         assert_eq!(got.unwrap(), Refused::Retry(token("new", None)));
+    }
+
+    #[test]
+    fn handed_definitions_take_each_field_s_value_as_provider_show_prints_it() {
+        let got = definitions(Some(r#"{"fake": {"a": {"value": "x"}}}"#.into())).unwrap();
+        assert_eq!(got["fake"]["a"], "x");
+        let err = definitions(Some(r#"{"fake": {"a": "x"}}"#.into())).unwrap_err();
+        assert_eq!(
+            err,
+            "SESAME_PROVIDERS: `fake`.`a`: not `{\"value\": …}` as `sesame provider show` prints it"
+        );
+        assert!(definitions(None).unwrap().is_empty());
     }
 
     #[test]
