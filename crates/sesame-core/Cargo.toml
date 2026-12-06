@@ -11,9 +11,9 @@ publish = false
 # fail in ways that look like the crate's own bug. All three are empty under
 # a plain `cargo build`.
 [dependencies]
-flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
-flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
-flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
+flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b37868e40e410e635985060ba" }
+flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b37868e40e410e635985060ba" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b37868e40e410e635985060ba" }
 
 # `cargo flux` (through ../../verify.sh) checks every function of this crate,
 # and ../../gate.sh fails unless none is trusted or ignored.
