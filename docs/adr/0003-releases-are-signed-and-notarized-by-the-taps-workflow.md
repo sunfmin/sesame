@@ -38,7 +38,7 @@ signing secret and no release workflow.
 - `[cut] limit` covers the host's build plus the tap's run.
 - A cut needs no tap token on the host: only `gh` logged in as a user who may
   push sesame and dispatch the tap's workflow.
-- sesame releases macOS alone, so it departs from agent-cli's `release`
-  rule (`agent-cli.toml`): agent-cli's `release.sh check` compiles the
+- sesame releases macOS alone, which `agent-cli.toml` declares
+  (`release = "macos"`): agent-cli's `release.sh check` compiles the
   platforms built besides macOS, here none, and the gate's `dry` already
   builds every target released.
