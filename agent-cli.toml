@@ -1,3 +1,9 @@
 name = "sesame"
 with = ["db"]
 release = true
+
+# sesame releases the macOS universal binary alone (ADR 0003), and its gate
+# builds it (`release.sh dry`): no other platform for a `check` to compile.
+[[departure]]
+rule = "release"
+adr = "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md"
