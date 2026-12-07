@@ -12,7 +12,7 @@ members = ["crates/sesame-core"]
 agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "87c2527cf4199da713411f775443fe95dff886e9" }
 base64 = "0.23.1"
 clap = { version = "4.6.7", features = ["derive"] }
-opcore = { git = "https://github.com/sunfmin/opcore", rev = "e977ced9480601e3f3d9253d95cd485bcaa54a49" }
+opcore = { git = "https://github.com/sunfmin/opcore", rev = "31c98d675b87d592d7d95bff0b5e2c977c6b1fc7" }
 open = "5.4.5"
 rand = "0.10.3"
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls", "json", "form", "query"] }
