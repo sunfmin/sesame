@@ -25,7 +25,7 @@ pub fn run(call: Call) -> Result<Answer, String> {
     let (name, path, headers) = (provider.as_str(), path.as_str(), headers.as_slice());
     let (t, source) = source::find(name, Store::open)?;
     let p = &t.p;
-    let mut token = source.token(&t, refresh::MIN_LIFE)?;
+    let token = source.token(&t, refresh::MIN_LIFE)?;
     let url = wire::api_url(t.api_base(), p, &token, path)?;
     let body = wire::api_body(data.as_deref(), std::io::stdin())?;
     let method = method.unwrap_or_else(|| if body.is_some() { "POST" } else { "GET" }.into());
@@ -49,10 +49,7 @@ pub fn run(call: Call) -> Result<Answer, String> {
     let mut tell = None;
     if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
         match source.refused(&t, &token)? {
-            Refused::Retry(new) => {
-                token = new;
-                resp = send(&token)?;
-            }
+            Refused::Retry(new) => resp = send(&new)?,
             Refused::Tell(words) => tell = Some(words),
         }
     }

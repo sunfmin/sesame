@@ -39,25 +39,9 @@ agent_help::binary!("sesame");
 )]
 struct Cli {
     #[command(subcommand)]
-    cmd: Cmd,
+    cmd: Command,
 }
 
-#[derive(Subcommand)]
-enum Cmd {
-    #[command(flatten)]
-    Request(Command),
-    /// Show one topic of this manual, or all of it.
-    ///
-    /// `sesame help <topic>` shows a topic, `sesame help all` the whole manual, every command and topic in full; without a topic it shows what `sesame --help` does. An unknown topic is a usage error naming the topics.
-    #[command(next_help_heading = groups::AGENT, verbatim_doc_comment)]
-    Help {
-        /// The topic, such as `signing-in`, or `all`.
-        #[arg(verbatim_doc_comment)]
-        topic: Option<String>,
-    },
-}
-
-/// The commands `handle` answers.
 #[derive(Subcommand)]
 enum Command {
     /// List the providers and their services, and where you stand with each.
@@ -165,6 +149,15 @@ enum Command {
     /// The path is resolved under the API base; a full URL is sent only to a host the provider lists. On a 401 the stored token is refreshed and the call made once more; on a 403 for want of a scope it says which login adds it. The answer goes to stdout as it came, pretty-printed on a terminal; the status line goes to stderr when it is an error or with `-i`. It exits non-zero when the API answered an error status, or an error field the provider names (GraphQL `errors`). A token handed in the environment is used as it is (see [handed tokens](help:handed-token)).
     #[command(next_help_heading = groups::AGENT, verbatim_doc_comment)]
     Api(ApiArgs),
+    /// Show one topic of this manual, or all of it.
+    ///
+    /// `sesame help <topic>` shows a topic, `sesame help all` the whole manual, every command and topic in full; without a topic it shows what `sesame --help` does. An unknown topic is a usage error naming the topics.
+    #[command(next_help_heading = groups::AGENT, verbatim_doc_comment)]
+    Help {
+        /// The topic, such as `signing-in`, or `all`.
+        #[arg(verbatim_doc_comment)]
+        topic: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -260,98 +253,97 @@ struct ApiArgs {
     include: bool,
 }
 
-impl From<Command> for Request {
-    fn from(command: Command) -> Request {
-        match command {
-            Command::Providers => Request::Providers,
-            Command::Provider { cmd } => Request::Provider(match *cmd {
-                ProviderCmd::Add { name, fields } => ProviderCommand::Add {
-                    name,
-                    fields: fields.0,
-                },
-                ProviderCmd::Set { name, fields } => ProviderCommand::Set {
-                    name,
-                    fields: fields.0,
-                },
-                ProviderCmd::Show { name } => ProviderCommand::Show { name },
-                ProviderCmd::Rm { name } => ProviderCommand::Rm { name },
-                ProviderCmd::Guide => ProviderCommand::Guide,
-                ProviderCmd::Discover { url } => ProviderCommand::Discover { url },
-                ProviderCmd::Export { name } => ProviderCommand::Export { name },
-            }),
-            Command::Store {
-                cmd: StoreCmd::Migrate,
-            } => Request::Store(StoreCommand::Migrate),
-            Command::Setup { provider } => Request::Setup { provider },
-            Command::Client {
-                provider,
-                client_id,
-                secret_stdin,
-                no_secret,
-                reset,
-            } => Request::Client {
-                provider,
-                client_id,
-                secret_stdin,
-                no_secret,
-                reset,
-            },
-            Command::Login {
-                provider,
-                token,
-                token_stdin,
-                scopes,
-                no_browser,
-                browser,
-                site,
-            } => Request::Login {
-                provider,
-                token,
-                token_stdin,
-                scopes,
-                no_browser,
-                browser,
-                site,
-            },
-            Command::Logout { provider } => Request::Logout { provider },
-            Command::Token {
-                provider,
-                json,
-                min_life,
-            } => Request::Token {
-                provider,
-                json,
-                min_life,
-            },
-            Command::Api(ApiArgs {
-                provider,
-                path,
-                method,
-                headers,
-                data,
-                include,
-            }) => Request::Api(Call {
-                provider,
-                path,
-                method,
-                headers,
-                data,
-                include,
-            }),
+/// Answers `command`: the manual here, every other one through `handle`.
+fn answer(command: Command) -> Answer {
+    sesame_service::handle(match command {
+        Command::Help { topic } => {
+            return Answer::Printed {
+                stdout: help::answer(topic.as_deref()).unwrap_or_else(|e| e.exit()),
+            };
         }
-    }
+        Command::Providers => Request::Providers,
+        Command::Provider { cmd } => Request::Provider(match *cmd {
+            ProviderCmd::Add { name, fields } => ProviderCommand::Add {
+                name,
+                fields: fields.0,
+            },
+            ProviderCmd::Set { name, fields } => ProviderCommand::Set {
+                name,
+                fields: fields.0,
+            },
+            ProviderCmd::Show { name } => ProviderCommand::Show { name },
+            ProviderCmd::Rm { name } => ProviderCommand::Rm { name },
+            ProviderCmd::Guide => ProviderCommand::Guide,
+            ProviderCmd::Discover { url } => ProviderCommand::Discover { url },
+            ProviderCmd::Export { name } => ProviderCommand::Export { name },
+        }),
+        Command::Store {
+            cmd: StoreCmd::Migrate,
+        } => Request::Store(StoreCommand::Migrate),
+        Command::Setup { provider } => Request::Setup { provider },
+        Command::Client {
+            provider,
+            client_id,
+            secret_stdin,
+            no_secret,
+            reset,
+        } => Request::Client {
+            provider,
+            client_id,
+            secret_stdin,
+            no_secret,
+            reset,
+        },
+        Command::Login {
+            provider,
+            token,
+            token_stdin,
+            scopes,
+            no_browser,
+            browser,
+            site,
+        } => Request::Login {
+            provider,
+            token,
+            token_stdin,
+            scopes,
+            no_browser,
+            browser,
+            site,
+        },
+        Command::Logout { provider } => Request::Logout { provider },
+        Command::Token {
+            provider,
+            json,
+            min_life,
+        } => Request::Token {
+            provider,
+            json,
+            min_life,
+        },
+        Command::Api(ApiArgs {
+            provider,
+            path,
+            method,
+            headers,
+            data,
+            include,
+        }) => Request::Api(Call {
+            provider,
+            path,
+            method,
+            headers,
+            data,
+            include,
+        }),
+    })
 }
 
 /// Parses `args`, has the command answered and prints its answer: the
 /// binary's whole run, `main.rs` its one caller.
 pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
     sesame_service::take_token();
-    let answer = match parse(args.into_iter().collect()).cmd {
-        Cmd::Request(command) => sesame_service::handle(command.into()),
-        Cmd::Help { topic } => Answer::Printed {
-            stdout: help::answer(topic.as_deref()).unwrap_or_else(|e| e.exit()),
-        },
-    };
+    let answer = answer(parse(args.into_iter().collect()).cmd);
     print(answer).unwrap_or_else(|e| fail(&e.to_string()))
 }
 

@@ -19,9 +19,9 @@ pub use providers::fields::FIELDS;
 pub use sesame_core::command::{Answer, Call, ProviderCommand, Request, StoreCommand};
 pub use store::take_token;
 
+use providers::Target;
 use standing::who;
 use std::fmt::Write;
-use std::io::Read;
 use store::{Client, Store};
 
 /// This build's version, as build.rs stamps it (src/version.rs).
@@ -86,84 +86,59 @@ fn run(request: Request) -> Result<Answer, String> {
             printed(setup::render(&t.provider, &t.p))
         }
         Request::Client {
-            provider, reset, ..
-        } if reset => {
-            let store = Store::open()?;
-            let t = providers::find(&store, &provider)?;
-            let had = store.delete_client(&t.provider)?;
-            let then = if oauth::client(&store, &t.provider, &t.p)?.is_some() {
-                "login uses the built-in client"
-            } else {
-                "it has no built-in client: store one with `sesame client` to log in"
-            };
-            let what = if had {
-                "Forgot your"
-            } else {
-                "There was no stored"
-            };
-            done(format!("{what} `{}` client; {then}.", t.provider))
-        }
-        Request::Client {
             provider,
             client_id,
             secret_stdin,
             no_secret,
-            ..
+            reset,
         } => {
             let store = Store::open()?;
-            let provider = providers::find(&store, &provider)?.provider;
-            let client_id = client_id.ok_or("give --client-id, or --reset")?;
-            let client_secret = if no_secret {
-                None
-            } else if secret_stdin {
-                let mut s = String::new();
-                std::io::stdin()
-                    .read_to_string(&mut s)
-                    .map_err(|e| e.to_string())?;
-                Some(s.trim().to_string())
-            } else {
-                Some(rpassword::prompt_password("Client secret: ").map_err(|e| e.to_string())?)
-            };
-            store.save_client(
-                &provider,
-                &Client {
-                    client_id,
-                    client_secret,
+            let Target { provider, p, .. } = providers::find(&store, &provider)?;
+            if reset {
+                let what = if store.delete_client(&provider)? {
+                    "Forgot your"
+                } else {
+                    "There was no stored"
+                };
+                let then = if oauth::client(&store, &provider, &p)?.is_some() {
+                    "login uses the built-in client"
+                } else {
+                    "it has no built-in client: store one with `sesame client` to log in"
+                };
+                return Ok(done(format!("{what} `{provider}` client; {then}.")));
+            }
+            let client = Client {
+                client_id: client_id.ok_or("give --client-id, or --reset")?,
+                client_secret: if no_secret {
+                    None
+                } else {
+                    let s = secret(secret_stdin, "Client secret: ")?;
+                    Some(if secret_stdin { s.trim().into() } else { s })
                 },
-            )?;
+            };
+            store.save_client(&provider, &client)?;
             done(format!("Stored the `{provider}` client."))
         }
         Request::Login {
             provider,
             token,
             token_stdin,
-            ..
-        } if token || token_stdin => {
-            let store = Store::open()?;
-            let t = providers::find(&store, &provider)?;
-            let (provider, p) = (t.provider, t.p);
-            let pasted = if token_stdin {
-                let mut s = String::new();
-                std::io::stdin()
-                    .read_to_string(&mut s)
-                    .map_err(|e| e.to_string())?;
-                s
-            } else {
-                rpassword::prompt_password("Token: ").map_err(|e| e.to_string())?
-            };
-            let t = oauth::save_pasted(&store, &provider, &p, &pasted)?;
-            done(format!("Stored the pasted `{provider}` token{}.", who(&t)))
-        }
-        Request::Login {
-            provider,
             scopes,
             no_browser,
             browser,
             site,
-            ..
         } => {
             let store = Store::open()?;
             let t = providers::find(&store, &provider)?;
+            if token || token_stdin {
+                let pasted = secret(token_stdin, "Token: ")?;
+                let token = oauth::save_pasted(&store, &t.provider, &t.p, &pasted)?;
+                return Ok(done(format!(
+                    "Stored the pasted `{}` token{}.",
+                    t.provider,
+                    who(&token)
+                )));
+            }
             let opts = oauth::LoginOptions {
                 scopes: (!scopes.is_empty()).then_some(scopes),
                 open_browser: !no_browser && std::env::var_os("SSH_CONNECTION").is_none(),
@@ -209,6 +184,16 @@ fn run(request: Request) -> Result<Answer, String> {
         }
         Request::Api(call) => return api::run(call),
     })
+}
+
+/// A secret the person gives: all of stdin, or typed at `prompt`, hidden.
+fn secret(stdin: bool, prompt: &str) -> Result<String, String> {
+    if stdin {
+        std::io::read_to_string(std::io::stdin())
+    } else {
+        rpassword::prompt_password(prompt)
+    }
+    .map_err(|e| e.to_string())
 }
 
 /// `sesame provider …`.
