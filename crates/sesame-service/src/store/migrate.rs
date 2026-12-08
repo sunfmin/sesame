@@ -205,8 +205,14 @@ mod tests {
         };
         let (before_op, before_dir) = (listing(&op), listing(&dir));
 
-        let said = migrate_at(&vault, &dir.join("sesame.db")).unwrap();
-        assert!(said.contains("nothing to copy"), "{said}");
+        let path = dir.join("sesame.db");
+        assert_eq!(
+            migrate_at(&vault, &path).unwrap(),
+            format!(
+                "There is no {}: nothing to copy into the 1Password vault `v`.",
+                path.display()
+            )
+        );
         assert_eq!(listing(&dir), before_dir);
         assert_eq!(listing(&op), before_op, "1Password was called");
         let _ = std::fs::remove_dir_all(&root);
