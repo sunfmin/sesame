@@ -316,6 +316,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: ~300 of its 701 prod lines are the field table itself (data: one row per Provider field with help, question, where to look), which is the point of the module: one row drives the add/set flags and their help, the per-kind checks in effective, show, export and the guide checklist. The rest is Kind's parse/collect/flag_values/check, one variant each, and the clap glue for FieldFlags; callers use a small interface (FIELDS, field, Kind methods, check, check_url, quote, FieldFlags, SERVICE_FIELD). Its churn is fields joining the table, as the module doc asks. Splitting table from Kind or the clap glue would spread one concept over several modules without hiding anything more."
+    },
+    {
+      "suite": "rust",
+      "file": "src/setup.rs",
+      "prod_lines": 168,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Already deep: one function, render(name, &Provider) -> String, hides every choice of the steps (built-in client or own, device flow, loopback or https-paste, services, placeholders filled, numbering). Its one caller prints it and its tests read its text, nothing past it. The provider's own steps are data in providers/built_in.rs; its churn was each provider kind landing (device flow, services, public client). Splitting it per step would only move prose."
     }
   ],
   "kept_spans": [
