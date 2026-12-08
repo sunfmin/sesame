@@ -179,170 +179,161 @@ mod tests {
 
     use crate::providers::built_in;
 
+    /// Each built-in's steps: what they say, what they never say, every
+    /// placeholder filled in, numbered in order.
     #[test]
-    fn google() {
-        let out = render("google", &built_in("google"));
-        for want in [
-            "Desktop app",
-            "Drive API",
-            "Docs API",
-            "YouTube Data API v3",
-            "https://console.cloud.google.com/auth/branding",
-            "External",
-            "Test users",
-            "7 days",
-            "Publish app",
-            "https://www.googleapis.com/auth/drive.readonly",
-            "sesame client google --client-id <client id>",
-            "sesame login google",
-            "client secret in this conversation",
-            "Gmail API (for `gmail`)",
-            "https://console.cloud.google.com/apis/library/gmail.googleapis.com",
-            "Google Calendar API (for `calendar`)",
-            "https://www.googleapis.com/auth/gmail.readonly, https://www.googleapis.com/auth/gmail.send",
-            "gmail.readonly is a restricted scope",
-            "Calendar's scopes are sensitive",
-            "security assessment",
-            "sesame login gmail",
-            "sesame api calendar   <path>  # under https://www.googleapis.com/calendar/v3",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
+    fn each_built_ins_steps() {
+        type Row = (
+            &'static str,
+            &'static [&'static str],
+            &'static [&'static str],
+        );
+        let rows: &[Row] = &[
+            (
+                "google",
+                &[
+                    "Desktop app",
+                    "Drive API",
+                    "Docs API",
+                    "YouTube Data API v3",
+                    "https://console.cloud.google.com/auth/branding",
+                    "External",
+                    "Test users",
+                    "7 days",
+                    "Publish app",
+                    "https://www.googleapis.com/auth/drive.readonly",
+                    "sesame client google --client-id <client id>",
+                    "sesame login google",
+                    "client secret in this conversation",
+                    "Gmail API (for `gmail`)",
+                    "https://console.cloud.google.com/apis/library/gmail.googleapis.com",
+                    "Google Calendar API (for `calendar`)",
+                    "https://www.googleapis.com/auth/gmail.readonly, https://www.googleapis.com/auth/gmail.send",
+                    "gmail.readonly is a restricted scope",
+                    "Calendar's scopes are sensitive",
+                    "security assessment",
+                    "sesame login gmail",
+                    "sesame api calendar   <path>  # under https://www.googleapis.com/calendar/v3",
+                ],
+                &[],
+            ),
+            (
+                "jira",
+                &[
+                    "https://developer.atlassian.com/console/myapp/",
+                    "OAuth 2.0 integration",
+                    "Permissions",
+                    "Jira API",
+                    "read:jira-work, write:jira-work",
+                    "Authorization",
+                    "Callback URL: http://localhost:8749/callback",
+                    "Settings",
+                    "sesame client jira --client-id <client id>",
+                    "sesame login jira",
+                ],
+                &["built-in client"],
+            ),
+            (
+                "github",
+                &[
+                    "https://github.com/settings/developers",
+                    "New OAuth App",
+                    "Authorization callback URL: http://127.0.0.1/callback",
+                    "http://127.0.0.1:<any port>/callback",
+                    "Enable Device Flow",
+                    "Expire user access tokens",
+                    "Client ID",
+                    "repo, read:org",
+                    "sesame client github --client-id <client id> --no-secret",
+                    "sesame login github --browser",
+                    "enters the code",
+                    "No setup is needed: `sesame login github` works now",
+                    "`--browser` needs your own client",
+                    "optional",
+                    "sesame client github --reset",
+                ],
+                &[],
+            ),
+            (
+                "slack",
+                &[
+                    "https://api.slack.com/apps",
+                    "Create New App",
+                    "From scratch",
+                    "OAuth & Permissions",
+                    "User Token Scopes",
+                    "channels:read, groups:read",
+                    "chat:write",
+                    "Redirect URLs",
+                    "enter https://localhost:8751/callback",
+                    "Install to Workspace",
+                    "xoxp-",
+                    "sesame login slack --token",
+                    "Basic Information",
+                    "sesame client slack --client-id <client id>",
+                    "ends on https://localhost:8751/callback?code=",
+                ],
+                &["http://localhost"],
+            ),
+            (
+                "notion",
+                &[
+                    "https://app.notion.com/developers/connections",
+                    "OAuth integration",
+                    "Redirect URI: http://localhost:8750/callback",
+                    "not 127.0.0.1",
+                    "Configuration tab",
+                    "sesame client notion --client-id <client id>",
+                    "sesame login notion",
+                ],
+                &[],
+            ),
+            (
+                "figma",
+                &[
+                    "https://www.figma.com/developers/apps",
+                    "Create a new app",
+                    "OAuth credentials",
+                    "Redirect URL: http://localhost:8753/callback",
+                    "current_user:read, file_content:read, file_comments:read",
+                    "Draft",
+                    "Private",
+                    "sesame client figma --client-id <client id>",
+                    "sesame login figma",
+                    "within 30 seconds",
+                ],
+                &[],
+            ),
+            (
+                "linear",
+                &[
+                    "Settings > API > OAuth applications",
+                    "https://linear.app/settings/api/applications/new",
+                    "Callback URLs: http://localhost:8752/callback",
+                    "Client ID and the Client secret",
+                    "read, write",
+                    "sesame client linear --client-id <client id>",
+                    "sesame login linear",
+                ],
+                &[],
+            ),
+        ];
+        for (name, wants, nevers) in rows {
+            let out = render(name, &built_in(name));
+            for want in *wants {
+                assert!(out.contains(want), "{name}: missing {want:?} in:\n{out}");
+            }
+            for never in nevers.iter().chain(&["{callback}", "{scopes}"]) {
+                assert!(!out.contains(never), "{name}: {never:?} in:\n{out}");
+            }
+            let numbers: Vec<usize> = out
+                .lines()
+                .filter_map(|l| l.split_once(". ")?.0.parse().ok())
+                .collect();
+            let in_order: Vec<usize> = (1..=numbers.len()).collect();
+            assert!(!numbers.is_empty(), "{name}: no step in:\n{out}");
+            assert_eq!(numbers, in_order, "{name}");
         }
-        assert!(!out.contains("{callback}") && !out.contains("{scopes}"));
-    }
-
-    #[test]
-    fn jira() {
-        let out = render("jira", &built_in("jira"));
-        for want in [
-            "https://developer.atlassian.com/console/myapp/",
-            "OAuth 2.0 integration",
-            "Permissions",
-            "Jira API",
-            "read:jira-work, write:jira-work",
-            "Authorization",
-            "Callback URL: http://localhost:8749/callback",
-            "Settings",
-            "sesame client jira --client-id <client id>",
-            "sesame login jira",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
-        }
-        assert!(!out.contains("built-in client"), "{out}");
-    }
-
-    #[test]
-    fn github() {
-        let out = render("github", &built_in("github"));
-        for want in [
-            "https://github.com/settings/developers",
-            "New OAuth App",
-            "Authorization callback URL: http://127.0.0.1/callback",
-            "http://127.0.0.1:<any port>/callback",
-            "Enable Device Flow",
-            "Expire user access tokens",
-            "Client ID",
-            "repo, read:org",
-            "sesame client github --client-id <client id> --no-secret",
-            "sesame login github --browser",
-            "enters the code",
-            "No setup is needed: `sesame login github` works now",
-            "`--browser` needs your own client",
-            "optional",
-            "sesame client github --reset",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
-        }
-        assert!(!out.contains("{callback}") && !out.contains("{scopes}"));
-    }
-
-    #[test]
-    fn slack() {
-        let out = render("slack", &built_in("slack"));
-        for want in [
-            "https://api.slack.com/apps",
-            "Create New App",
-            "From scratch",
-            "OAuth & Permissions",
-            "User Token Scopes",
-            "channels:read, groups:read",
-            "chat:write",
-            "Redirect URLs",
-            "enter https://localhost:8751/callback",
-            "Install to Workspace",
-            "xoxp-",
-            "sesame login slack --token",
-            "Basic Information",
-            "sesame client slack --client-id <client id>",
-            "ends on https://localhost:8751/callback?code=",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
-        }
-        assert!(!out.contains("http://localhost"), "{out}");
-    }
-
-    #[test]
-    fn notion() {
-        let out = render("notion", &built_in("notion"));
-        for want in [
-            "https://app.notion.com/developers/connections",
-            "OAuth integration",
-            "Redirect URI: http://localhost:8750/callback",
-            "not 127.0.0.1",
-            "Configuration tab",
-            "sesame client notion --client-id <client id>",
-            "sesame login notion",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
-        }
-    }
-
-    #[test]
-    fn figma() {
-        let out = render("figma", &built_in("figma"));
-        for want in [
-            "https://www.figma.com/developers/apps",
-            "Create a new app",
-            "OAuth credentials",
-            "Redirect URL: http://localhost:8753/callback",
-            "current_user:read, file_content:read, file_comments:read",
-            "Draft",
-            "Private",
-            "sesame client figma --client-id <client id>",
-            "sesame login figma",
-            "within 30 seconds",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
-        }
-        assert!(!out.contains("{callback}") && !out.contains("{scopes}"));
-    }
-
-    #[test]
-    fn linear() {
-        let out = render("linear", &built_in("linear"));
-        for want in [
-            "Settings > API > OAuth applications",
-            "https://linear.app/settings/api/applications/new",
-            "Callback URLs: http://localhost:8752/callback",
-            "Client ID and the Client secret",
-            "read, write",
-            "sesame client linear --client-id <client id>",
-            "sesame login linear",
-        ] {
-            assert!(out.contains(want), "missing {want:?} in:\n{out}");
-        }
-    }
-
-    #[test]
-    fn steps_are_numbered_in_order() {
-        let out = render("jira", &built_in("jira"));
-        let firsts: Vec<&str> = out
-            .lines()
-            .filter_map(|l| l.split_once(". ").map(|(n, _)| n))
-            .filter(|n| n.parse::<u32>().is_ok())
-            .collect();
-        let want: Vec<String> = (1..=firsts.len()).map(|i| i.to_string()).collect();
-        assert_eq!(firsts, want);
     }
 
     #[test]

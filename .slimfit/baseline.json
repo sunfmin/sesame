@@ -188,6 +188,12 @@
       "test": "sesame::bin/sesame::store::sqlite::tests::reopening_keeps_rows_and_schema_version",
       "hash": "9fb865a3f61050b5",
       "reason": "login_call_refresh_logout drives the binary end to end and never asserts user_version == MIGRATIONS.len() or the round trip of expires_at/resource_id/pasted across a reopen; the setups (binary + fake server vs in-process store) cannot be folded."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::setup::tests::callback_follows_redirect_port",
+      "hash": "24a8eed6f5182448",
+      "reason": "It renders a jira whose redirect_port the person changed and asserts the callback follows it and 8749 is gone; the other setup tests render the built-ins as they ship, where 8749 is what they assert, so the setups conflict."
     }
   ],
   "kept_files": [
