@@ -30,7 +30,9 @@ fn login_call_refresh_logout() {
         }
         "/sites" => (
             "200 OK",
-            r#"[{"id":"site-9","name":"acme","url":"https://acme.example"}]"#.into(),
+            r#"[{"id":"site-9","name":"acme","url":"https://acme.example"},
+                {"id":"site-10","name":"beta","url":"https://beta.example"}]"#
+                .into(),
         ),
         t if t.starts_with("/ex/site-9/me") => {
             if r.header("authorization") == format!("Bearer {access}") && access == "access-2" {
@@ -55,7 +57,12 @@ fn login_call_refresh_logout() {
         m.run(&["client", "fake", "--client-id", "cid", "--no-secret"])
             .ok
     );
-    m.login_in_browser(&["login", "fake", "--no-browser"]);
+    // The login reaches two sites: it says which it uses and how to pick the other.
+    let (_, rest) = m.login_in_browser(&["login", "fake", "--no-browser"]);
+    assert!(
+        rest.contains("Using site acme (https://acme.example); pick another with --site."),
+        "{rest}"
+    );
 
     // `-i`: the status line and the headers go to stderr, the answer alone to stdout.
     let out = m.run(&["api", "-i", "fake", "/me"]);
