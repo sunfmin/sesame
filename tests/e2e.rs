@@ -57,9 +57,13 @@ fn login_call_refresh_logout() {
     );
     m.login_in_browser(&["login", "fake", "--no-browser"]);
 
-    let out = m.run(&["api", "fake", "/me"]);
+    // `-i`: the status line and the headers go to stderr, the answer alone to stdout.
+    let out = m.run(&["api", "-i", "fake", "/me"]);
     assert!(out.ok, "{}", out.stderr);
     assert_eq!(out.stdout, r#"{"me":"felix"}"#);
+    for line in ["HTTP/1.1 200 OK", "content-length: 14"] {
+        assert!(out.stderr.lines().any(|l| l == line), "no `{line}`: {out}");
+    }
 
     assert_eq!(m.run(&["token", "fake"]).stdout.trim(), "access-2");
 
