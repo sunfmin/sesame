@@ -230,6 +230,12 @@
       "test": "sesame::bin/sesame::source::tests::nothing_handed_opens_the_store_once",
       "hash": "60460f4dd1d51e86",
       "reason": "It asserts find opens the store exactly once and answers a Stored source; the other tests build their Source themselves and never call find."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::refresh::tests::errors_name_the_next_command",
+      "hash": "696e9e32f145403c",
+      "reason": "Its assertions (not logged in names login, no client names setup, an expired token without a refresh token says so) need no token or one that cannot be refreshed, which conflicts with the refresh tests' stored token."
     }
   ],
   "kept_files": [
