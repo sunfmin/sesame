@@ -52,9 +52,14 @@ fn check_tag_takes_only_a_version_tag() {
 
 /// A repo holding release.sh, with origin a bare repo, and fakes ahead on
 /// PATH: `gh workflow run` makes run <n+1>, which `gh run view` reports as
-/// the cut's RUN_ENDS. After the dispatch, the first LIST_FAILS `gh run list`
-/// and the first VIEW_FAILS `gh run view` fail with HTTP 500; `gh run cancel`
-/// is recorded with the tag origin holds when it is called.
+/// the cut's RUN_ENDS, its jobs JOBS (a line each: id, runner, steps run).
+/// GitHub gives no runner to the first LOST runs. The first JOBS_FAILS reads
+/// of a run's jobs fail as `gh api` does, the error's body on stdout, with no
+/// newline after it and then with one. After the dispatch, the first
+/// LIST_FAILS `gh run list` and the first VIEW_FAILS `gh run view` fail with
+/// HTTP 500; `gh run cancel` is recorded with the tag origin holds when it is
+/// called. `gh.builds` has a line for each arch built, `gh.pushes` one for
+/// each ref pushed to origin.
 struct Cut {
     dir: PathBuf,
     repo: PathBuf,
@@ -70,7 +75,7 @@ impl Cut {
         std::fs::copy(SCRIPT, repo.join("packaging/release.sh")).unwrap();
         script(
             &bin.join("cargo"),
-            "#!/bin/sh\nfor a; do case \"$prev\" in --target) t=$a ;; esac; prev=$a; done\n\
+            "#!/bin/sh\necho \"$*\" >>$FAKE_GH.builds\nfor a; do case \"$prev\" in --target) t=$a ;; esac; prev=$a; done\n\
              mkdir -p target/$t/release\n\
              printf '#!/bin/sh\\necho \"sesame %s\"\\n' \"$SESAME_RELEASE\" >target/$t/release/sesame\n\
              chmod +x target/$t/release/sesame\n",
@@ -94,7 +99,12 @@ impl Cut {
              case \"$1 $2\" in\n\
              \"workflow run\") echo \"$*\" >>$s.calls; echo $(( $(cat $s.n) + 1 )) >$s.n ;;\n\
              \"run list\") n=$(cat $s.n); [ \"$n\" = 0 ] || { fail list \"${LIST_FAILS:-0}\"; echo \"$n\"; } ;;\n\
-             \"run view\") case \"$*\" in *--log-failed*) echo \"the run's failed log\" ;; *) fail view \"${VIEW_FAILS:-0}\"; echo \"$RUN_ENDS\" ;; esac ;;\n\
+             \"run view\") case \"$*\" in *--log-failed*) echo \"the run's failed log\" ;;\n\
+             *) fail view \"${VIEW_FAILS:-0}\"; [ \"$3\" -gt \"${LOST:-0}\" ] || RUN_ENDS='completed failure'; echo \"$RUN_ENDS\" ;; esac ;;\n\
+             \"api \"*/runs/*/jobs) c=$(( $(cat $s.jobs 2>/dev/null || echo 0) + 1 )); echo $c >$s.jobs\n\
+             [ $c -gt \"${JOBS_FAILS:-0}\" ] || { printf '{\"status\":\"500\"}'; [ $c = 1 ] || echo; exit 1; }\n\
+             n=${2%/jobs}; n=${n##*/}; [ $n -gt \"${LOST:-0}\" ] || JOBS=\"10$n 0 0\"; echo \"${JOBS-10$n 7 3}\" ;;\n\
+             \"api \"*/check-runs/*/annotations) n=${2%/annotations}; echo \"why job ${n##*/} is red\" ;;\n\
              \"run cancel\") echo \"run cancel $3 tag=$(git --git-dir=\"${s%/gh}/origin.git\" tag --list v1.2.3)\" >>$s.calls ;;\n\
              esac\n",
         );
@@ -115,6 +125,11 @@ impl Cut {
         );
         std::fs::write(dir.join("gh.n"), "0\n").unwrap();
         git(&dir, &["init", "-q", "--bare", "origin.git"]);
+        std::fs::create_dir_all(origin.join("hooks")).unwrap();
+        script(
+            &origin.join("hooks/post-receive"),
+            "#!/bin/sh\ncat >>\"$FAKE_GH.pushes\"\n",
+        );
         git(&repo, &["init", "-q"]);
         git(&repo, &["add", "."]);
         git(
@@ -157,6 +172,12 @@ impl Cut {
             .envs(env.iter().copied())
             .output()
             .unwrap()
+    }
+
+    /// How many lines of the stand-ins' record `gh.<of>` hold `what`.
+    fn count(&self, of: &str, what: &str) -> usize {
+        let record = std::fs::read_to_string(self.dir.join(format!("gh.{of}"))).unwrap();
+        record.lines().filter(|l| l.contains(what)).count()
     }
 
     fn tagged(&self) -> String {
@@ -287,5 +308,79 @@ fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
         "",
         "the tag of a failed cut is still on origin"
     );
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn a_run_github_never_gave_a_runner_is_dispatched_again_on_the_same_build_and_tag() {
+    let cut = Cut::new("lost");
+    let out = cut.run(
+        "completed success",
+        &[("LOST", "1"), ("JOBS_FAILS", "2"), ("RELEASE_POLL", "0")],
+    );
+    assert!(out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("why job 101 is red"), "{stderr}");
+    assert!(!stderr.contains("status"), "{stderr}");
+    assert_eq!(cut.count("calls", "workflow run"), 2);
+    assert_eq!(cut.count("calls", "run cancel"), 0);
+    assert_eq!(
+        cut.count("builds", "--target"),
+        2,
+        "one build of two arches"
+    );
+    // The tag pushed once, then taken away.
+    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 2);
+    assert_eq!(cut.tagged(), "");
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn any_other_red_run_fails_the_cut_at_once_with_its_annotations() {
+    let cut = Cut::new("red");
+    for (n, (ends, jobs)) in [
+        ("completed failure", "11 7 3"),
+        ("completed failure", "12 0 0\n11 7 3"),
+        ("completed cancelled", "11 0 0"),
+        ("completed failure", ""),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let out = cut.run(ends, &[("JOBS", jobs), ("RELEASE_POLL", "0")]);
+        assert!(!out.status.success(), "{ends} {jobs:?}: {out:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        for job in jobs.lines() {
+            let why = format!("why job {} is red", &job[..2]);
+            assert!(stderr.contains(&why), "{why}: {stderr}");
+        }
+        assert_eq!(
+            cut.count("calls", "workflow run"),
+            n + 1,
+            "{ends} {jobs:?}: dispatched again"
+        );
+        assert_eq!(cut.tagged(), "");
+    }
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn a_cut_whose_runs_never_get_a_runner_fails_at_its_limit_saying_so() {
+    let cut = Cut::new("starved");
+    let out = cut.run(
+        "completed success",
+        &[
+            ("LOST", "99"),
+            ("RELEASE_WAIT_LIMIT", "1"),
+            ("RELEASE_POLL", "1"),
+        ],
+    );
+    assert!(!out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("; GitHub gave no runner to run 1"),
+        "{stderr}"
+    );
+    assert_eq!(cut.tagged(), "");
     std::fs::remove_dir_all(&cut.dir).unwrap();
 }
