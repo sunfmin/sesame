@@ -1,0 +1,62 @@
+{
+  "tree": "aa13d39806afc0ef5bbbbc4058aaa5bbb0513710+d1fba762150c532c",
+  "picker": "codex:01a2566b-8200-71c3-bbde-6efd49ca1cb6:default",
+  "author": "claude-code:29bb6eba-0ed4-5e44-8107-3c12ef2480db:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/lib.rs:382:25: replace match guard ok with true in print",
+        "why": "The new `-i` test checks a successful call, so a failed HTTP response with no separate error string could still print its body and incorrectly exit zero.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/lib.rs:143:26: delete ! in run",
+        "why": "This reverses when login forwards explicit scopes, and the expanded browser test checks site selection without inspecting the authorization URL's scope parameter.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-core/src/lib.rs:76:15: replace < with == in least_life",
+        "why": "The merged refresh tests use one minimum lifetime with tokens far from the cutoff, leaving room for the wrong bound to go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/guide.rs:167:21: replace match guard ms.contains(&\"client_secret_post\") with true in draft",
+        "why": "The new discovery test checks rejected responses, leaving open whether valid metadata that advertises neither Basic nor POST authentication incorrectly produces a POST client-auth flag.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/store/vault.rs:232:9: replace Vault::name -> &str with \"\"",
+        "why": "The missing-database test checks for `nothing to copy` and no store changes, so it can pass even if the migration answer omits the selected vault name.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "src/help.rs:69: no_help_names_what_its_reader_cannot_open",
+      "src/providers.rs:813: built_in_ports_are_distinct",
+      "src/providers.rs:825: built_ins_are_valid",
+      "src/providers.rs:884: a_changed_service_is_stored_alone",
+      "src/refresh.rs:148: fresh_token_is_used_without_the_endpoint",
+      "src/refresh.rs:181: refused_token_is_refreshed_even_when_fresh",
+      "src/refresh.rs:190: a_failed_refresh_stores_nothing",
+      "src/setup.rs:183: google",
+      "src/setup.rs:215: jira",
+      "src/setup.rs:235: github",
+      "src/setup.rs:260: slack",
+      "src/setup.rs:285: notion",
+      "src/setup.rs:301: figma",
+      "src/setup.rs:321: linear",
+      "src/setup.rs:337: steps_are_numbered_in_order",
+      "src/source.rs:231: a_failed_refresh_of_a_refused_token_is_the_error",
+      "src/source.rs:239: a_refused_stored_token_without_a_refresh_token_names_the_login",
+      "src/source.rs:253: a_refused_token_without_a_refresh_token_is_retried_with_another_the_store_holds_now"
+    ]
+  },
+  "added_lines": 5481
+}

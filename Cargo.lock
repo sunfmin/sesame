@@ -1654,6 +1654,30 @@ name = "sesame"
 version = "0.1.0"
 dependencies = [
  "agent-help",
+ "clap",
+ "reqwest",
+ "rusqlite",
+ "serde_json",
+ "sesame-service",
+ "url",
+]
+
+[[package]]
+name = "sesame-core"
+version = "0.1.0"
+dependencies = [
+ "flux-alloc",
+ "flux-core",
+ "flux-rs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sesame-service"
+version = "0.1.0"
+dependencies = [
+ "agent-help",
  "base64",
  "clap",
  "opcore",
@@ -1667,15 +1691,6 @@ dependencies = [
  "sesame-core",
  "sha2",
  "url",
-]
-
-[[package]]
-name = "sesame-core"
-version = "0.1.0"
-dependencies = [
- "flux-alloc",
- "flux-core",
- "flux-rs",
 ]
 
 [[package]]

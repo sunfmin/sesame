@@ -1,0 +1,23 @@
+# The effect crate: `handle(Request) -> Answer`, the store, the sign-ins and
+# the API calls (`agent-cli help crates`).
+[package]
+name = "sesame-service"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+agent-help.workspace = true
+base64 = "0.23.1"
+clap.workspace = true
+opcore = { git = "https://github.com/sunfmin/opcore", rev = "453aaa0ce1e31fc7b5fda919222e2f8f5138b81a" }
+open = "5.4.5"
+rand = "0.10.3"
+reqwest.workspace = true
+rpassword = "7.5.4"
+rusqlite.workspace = true
+sesame-core = { path = "../sesame-core" }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11.1"
+url.workspace = true

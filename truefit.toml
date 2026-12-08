@@ -1,5 +1,5 @@
 # sesame's ties to the real system (`truefit --help`): its promises. The
-# 1Password stand-in Core (src/store/vault/stand_in.rs) has no contract yet;
+# 1Password stand-in Core (crates/sesame-service/src/store/vault/stand_in.rs) has no contract yet;
 # what its calls cost is opcore's (promise stand-in-costs-are-opcores), and
 # scripts/e2e.sh measures them on sesame-scratch.
 
@@ -171,7 +171,7 @@ check = ["test a_write_is_pushed_at_once_keeping_other_peoples_fields, an_item_l
 # a Copy synced in 1970 answers with no Core call; one_password_local_copy: 0 Core calls, init_client included
 [[promise]]
 name = "copy-answer-never-signs-in"
-says = '''**`Op` is opcore's Client** (in `src/store/vault.rs` then), signed in on a process's first request only: a command the copy answers never signs in.'''
+says = '''**`Op` is opcore's Client** (in `crates/sesame-service/src/store/vault.rs` then), signed in on a process's first request only: a command the copy answers never signs in.'''
 source = "docs/adr/0004-1password-through-opcore.md:18"
 check = ["test reads_answer_from_the_copy_at_any_age_with_no_core_call, one_password_local_copy"]
 

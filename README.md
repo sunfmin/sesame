@@ -21,9 +21,9 @@ The manual is the binary's help: `sesame --help` first, `sesame <command>
 ## What it keeps where
 
 - **Providers** (one OAuth login and token each) and their **services** (one
-  API each): the built-ins in `src/providers/built_in.rs`; every field a
-  provider has, its flag and its help, in the field table,
-  `src/providers/fields.rs`. Yours are stored with `sesame provider add`/`set`;
+  API each): the built-ins in `crates/sesame-service/src/providers/built_in.rs`;
+  every field a provider has, its flag and its help, in the field table,
+  `crates/sesame-service/src/providers/fields.rs`. Yours are stored with `sesame provider add`/`set`;
   there is no config file.
 - **Clients, tokens and your provider fields**: in plaintext in
   `~/.config/sesame/sesame.db` (`$SESAME_CONFIG_DIR` when set), 0600 in a 0700
@@ -33,7 +33,7 @@ The manual is the binary's help: `sesame --help` first, `sesame <command>
   are ADRs 0001, 0002, 0004 and 0006 in `docs/adr/`.
 - **The manual**: written where each fact lives, assembled by
   [agent-help](https://github.com/sunfmin/agent-cli): a command's doc comment
-  on its clap variant in `src/main.rs`, a topic in `src/help/<topic>.md`
+  on its clap variant in `src/lib.rs`, a topic in `src/help/<topic>.md`
   registered in `src/help.rs`. `skills/sesame/SKILL.md` sends an agent to
   `sesame --help`.
 
@@ -41,7 +41,7 @@ The manual is the binary's help: `sesame --help` first, `sesame <command>
 
 `./gate.sh` runs fmt, docfit, clippy, the tests and the release dry run. The
 tests reach 1Password only through a stand-in Core
-(`src/store/vault/stand_in.rs`); `tests/e2e.rs` runs the whole flow against a
+(`crates/sesame-service/src/store/vault/stand_in.rs`); `tests/e2e.rs` runs the whole flow against a
 fake provider on 127.0.0.1.
 What each command spends of 1Password's reads and writes is
 `docs/budget.md`, generated from the stand-in by `tests/budget.rs`;

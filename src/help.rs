@@ -33,14 +33,13 @@ pub struct OnePasswordVault;
 /// fields' flags made from the field table among it), the topics and the
 /// names of the environment variables.
 pub fn manual() -> Help {
-    Help::new(Cli::command())
+    let help = Help::new(Cli::command())
         .topic::<SigningIn>()
         .topic::<HandedToken>()
-        .topic::<OnePasswordVault>()
-        .constant("TOKEN_PREFIX", crate::source::TOKEN_PREFIX)
-        .constant("PROVIDERS_VAR", crate::source::PROVIDERS_VAR)
-        .constant("VAULT_VAR", crate::store::VAULT_VAR)
-        .constant("MIN_LIFE", crate::refresh::MIN_LIFE)
+        .topic::<OnePasswordVault>();
+    sesame_service::constants()
+        .into_iter()
+        .fold(help, |help, (name, value)| help.constant(name, value))
 }
 
 /// What `help [<topic>]` answers: the index, a topic, or `all`; an unknown
@@ -58,16 +57,14 @@ pub fn answer(topic: Option<&str>) -> Result<String, clap::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::providers::fields::FIELDS;
+    use sesame_service::FIELDS;
 
+    /// Every part holds, and none names what its reader cannot open.
     #[test]
     fn the_manual_is_whole() {
-        agent_help::check(&manual()).unwrap();
-    }
-
-    #[test]
-    fn no_help_names_what_its_reader_cannot_open() {
-        let all = manual().manual().unwrap();
+        let manual = manual();
+        agent_help::check(&manual).unwrap();
+        let all = manual.manual().unwrap();
         for word in ["{const:", "ADR", "docs/", "src/"] {
             assert!(!all.contains(word), "the manual holds {word:?}");
         }

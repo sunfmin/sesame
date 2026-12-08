@@ -1,0 +1,10 @@
+{
+  "tree": "aa13d39806afc0ef5bbbbc4058aaa5bbb0513710+d1fba762150c532c",
+  "lines": 213,
+  "serves": "sesame#204",
+  "considered": "Deriving clap on sesame-core's Request itself, so no second enum is needed (Flux cannot check clap's derive); a [[departure]] from crates and handle in place of the split (docfit and stablehand, made by hand as sesame was, keep both rules); reusing every effect module as it was, moved and not rewritten",
+  "reviewer": "codex:01a25662-8db8-7153-a29a-1aa2a99140c9:default",
+  "author": "claude-code:29bb6eba-0ed4-5e44-8107-3c12ef2480db:opus",
+  "cut": "In src/lib.rs, fold Help back into the clap command enum and return its Answer directly from dispatch, removing the flattened Cmd wrapper. In crates/sesame-service/src/lib.rs, give Client and Login one match arm each so their modes share the store open and provider lookup, and use one stdin-or-password reader with trimming kept at the client call site. In crates/sesame-service/src/api.rs, pass the replacement token straight to the retry and drop the mutable token binding.",
+  "answer": "Made all three: Help is back in the one clap enum and answered from dispatch; Client and Login have one arm each with one secret reader; the retry sends the new token directly. What is left is the Request and Answer types, the conversion from clap and the crates' manifests, which the split asks for."
+}

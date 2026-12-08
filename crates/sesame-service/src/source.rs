@@ -214,6 +214,8 @@ mod tests {
         );
     }
 
+    /// The refresh runs once, on the store the source holds; its failure is
+    /// the error.
     #[test]
     fn a_refused_stored_token_is_refreshed_once() {
         let old = token("a", Some("r"));
@@ -225,21 +227,19 @@ mod tests {
             })
             .unwrap();
         assert_eq!(got, Refused::Retry(token("b", Some("r"))));
-    }
-
-    #[test]
-    fn a_failed_refresh_of_a_refused_token_is_the_error() {
-        let old = token("a", Some("r"));
-        let (t, src) = stored(&old);
         let got = src.refused_with(&t, &old, |_| Err("refresh refused".into()));
         assert_eq!(got.unwrap_err(), "refresh refused");
     }
 
+    /// Without a refresh token: another token the store holds now is tried,
+    /// and the one it holds, refused, names the login.
     #[test]
-    fn a_refused_stored_token_without_a_refresh_token_names_the_login() {
-        let old = token("a", None);
-        let (t, src) = stored(&old);
-        let got = src.refused_with(&t, &old, no_refresh).unwrap();
+    fn a_refused_token_without_a_refresh_token_is_retried_with_the_stores_or_names_the_login() {
+        let now = token("new", None);
+        let (t, src) = stored(&now);
+        let got = src.refused_with(&t, &token("old", None), no_refresh);
+        assert_eq!(got.unwrap(), Refused::Retry(now.clone()));
+        let got = src.refused_with(&t, &now, no_refresh).unwrap();
         assert_eq!(
             got,
             Refused::Tell(
@@ -247,13 +247,6 @@ mod tests {
                     .into()
             )
         );
-    }
-
-    #[test]
-    fn a_refused_token_without_a_refresh_token_is_retried_with_another_the_store_holds_now() {
-        let (t, src) = stored(&token("new", None));
-        let got = src.refused_with(&t, &token("old", None), no_refresh);
-        assert_eq!(got.unwrap(), Refused::Retry(token("new", None)));
     }
 
     #[test]

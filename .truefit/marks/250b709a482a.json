@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Providers** (one OAuth login and token each) and their **services** (one API each): the built-ins in `crates/sesame-service/src/providers/built_in.rs`; every field a provider has, its flag and its help, in the field table, `crates/sesame-service/src/providers/fields.rs`. Yours are stored with `sesame provider add`/`set`; there is no config file.",
+  "source": "README.md:23",
+  "why": "a description of where the code and its tests live: no behaviour a run could break"
+}

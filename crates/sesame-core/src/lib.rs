@@ -1,4 +1,5 @@
-//! What sesame decides without touching the world. Pure: no I/O, the clock
+//! What sesame decides without touching the world, and each command as data
+//! (`command`). Pure: no I/O, the clock
 //! arrives as an argument; Flux checks every function, none trusted or
 //! ignored (`./verify.sh --gate`).
 //!
@@ -10,6 +11,8 @@
 // Flux's refinements of the standard library. Both are empty outside Flux.
 extern crate flux_alloc;
 extern crate flux_core;
+
+pub mod command;
 
 /// A stored token, as the store keeps it.
 #[derive(Debug, Clone, PartialEq)]

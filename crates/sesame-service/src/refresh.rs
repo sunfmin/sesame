@@ -145,60 +145,32 @@ mod tests {
     }
 
     #[test]
-    fn fresh_token_is_used_without_the_endpoint() {
+    fn fresh_token_is_used_without_the_endpoint_unless_refused() {
         let s = store_with(Some(token("a", Some(3600), Some("r"))));
-        let got = run(
-            &s,
-            "p",
-            &with_client(),
-            Refresh::Within(MIN_LIFE),
-            NOW,
-            no_grant,
-        );
+        let p = with_client();
+        let got = run(&s, "p", &p, Refresh::Within(MIN_LIFE), NOW, no_grant);
         assert_eq!(got.unwrap().access_token, "a");
-    }
-
-    #[test]
-    fn stale_token_is_refreshed_and_stored() {
-        let s = store_with(Some(token("a", Some(30), Some("r1"))));
-        let got = run(
-            &s,
-            "p",
-            &with_client(),
-            Refresh::Within(MIN_LIFE),
-            NOW,
-            |_, old, r| {
-                assert_eq!((old.access_token.as_str(), r.as_str()), ("a", "r1"));
-                Ok(token("b", Some(3600), Some("r2")))
-            },
-        )
-        .unwrap();
-        assert_eq!(got.access_token, "b");
-        assert_eq!(s.token("p").unwrap(), Some(got));
-    }
-
-    #[test]
-    fn refused_token_is_refreshed_even_when_fresh() {
-        let s = store_with(Some(token("a", Some(3600), Some("r"))));
-        let got = run(&s, "p", &with_client(), Refresh::Now, NOW, |_, _, _| {
+        let got = run(&s, "p", &p, Refresh::Now, NOW, |_, _, _| {
             Ok(token("b", Some(3600), Some("r")))
         });
         assert_eq!(got.unwrap().access_token, "b");
     }
 
+    /// A refresh that fails first stores nothing.
     #[test]
-    fn a_failed_refresh_stores_nothing() {
-        let s = store_with(Some(token("a", Some(30), Some("r"))));
-        let got = run(
-            &s,
-            "p",
-            &with_client(),
-            Refresh::Within(MIN_LIFE),
-            NOW,
-            |_, _, _| Err("refused".into()),
-        );
+    fn stale_token_is_refreshed_and_stored() {
+        let s = store_with(Some(token("a", Some(30), Some("r1"))));
+        let (p, within) = (with_client(), Refresh::Within(MIN_LIFE));
+        let got = run(&s, "p", &p, within, NOW, |_, _, _| Err("refused".into()));
         assert_eq!(got.unwrap_err(), "refused");
         assert_eq!(s.token("p").unwrap().unwrap().access_token, "a");
+        let got = run(&s, "p", &p, within, NOW, |_, old, r| {
+            assert_eq!((old.access_token.as_str(), r.as_str()), ("a", "r1"));
+            Ok(token("b", Some(3600), Some("r2")))
+        })
+        .unwrap();
+        assert_eq!(got.access_token, "b");
+        assert_eq!(s.token("p").unwrap(), Some(got));
     }
 
     #[test]

@@ -6,7 +6,7 @@
   (`gmail` of `google`). Its name is used like a provider's: the two share one
   namespace.
 - **Built-in definition**: a provider's fields as sesame ships them
-  (`src/providers/built_in.rs`).
+  (`crates/sesame-service/src/providers/built_in.rs`).
 - **Stored fields**: the person's own fields for a provider, kept in the
   store; for a built-in provider only those that differ from the built-in.
 - **Handed definitions**: provider fields given in the environment instead of

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Tests** run the binary on a stand-in Core (`crates/sesame-service/src/store/vault/stand_in.rs`, debug builds only); the store's own use `Memory`.",
+  "source": "docs/adr/0004-1password-through-opcore.md:32",
+  "why": "a description of where the code and its tests live: no behaviour a run could break"
+}

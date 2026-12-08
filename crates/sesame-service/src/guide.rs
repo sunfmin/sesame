@@ -296,6 +296,20 @@ mod tests {
         assert!(out.contains("--pkce: "), "{out}");
     }
 
+    /// An answer that is no metadata is not drafted from: the error says why.
+    #[test]
+    fn discover_says_what_a_page_answered_instead_of_metadata() {
+        for (body, why) in [
+            (r#"{"issuer":"https://acme.example"}"#, "not OAuth metadata"),
+            ("<html>", "not JSON"),
+        ] {
+            let base = crate::oauth::tests::answer_once("200 OK", body);
+            let url = format!("{base}/.well-known/openid-configuration");
+            let err = discover(&url).unwrap_err();
+            assert!(err.contains(&format!("  {url}: {why}\n")), "{err}");
+        }
+    }
+
     #[test]
     fn candidate_urls() {
         let s = |i: &str| -> Vec<String> {

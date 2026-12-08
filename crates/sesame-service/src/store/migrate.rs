@@ -1,5 +1,5 @@
 //! `sesame store migrate`: copies `sesame.db` into the 1Password vault the
-//! environment selects (sesame#2), so switching the vault on keeps the logins.
+//! environment selects, so switching the vault on keeps the logins.
 //!
 //! Never overwrites: what the vault already holds for a provider is either the
 //! same (copied before: nothing to write) or a conflict, reported and left as
@@ -12,7 +12,8 @@ use super::vault::{TOKEN_VAR, VAULT_VAR, Vault};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub fn migrate() -> Result<(), String> {
+/// Says what it copied as it goes, and answers how the move ended.
+pub fn migrate() -> Result<String, String> {
     let Some(vault) = Vault::from_env(false)? else {
         return Err(format!(
             "`sesame store migrate` copies sesame.db into a 1Password vault, but {VAULT_VAR} is \
@@ -24,14 +25,13 @@ pub fn migrate() -> Result<(), String> {
 }
 
 /// `migrate`, copying the sesame.db at `path` into `vault`.
-fn migrate_at(vault: &Vault, path: &Path) -> Result<(), String> {
+fn migrate_at(vault: &Vault, path: &Path) -> Result<String, String> {
     if !path.exists() {
-        eprintln!(
+        return Ok(format!(
             "There is no {}: nothing to copy into the 1Password vault `{}`.",
             path.display(),
             vault.name()
-        );
-        return Ok(());
+        ));
     }
     let conflicts = {
         let db = sqlite::Sqlite::open_at(path.to_path_buf())?;
@@ -56,7 +56,7 @@ fn migrate_at(vault: &Vault, path: &Path) -> Result<(), String> {
     }
     let moved = retire(path)?;
     let dir = path.parent().unwrap_or(Path::new("."));
-    eprintln!(
+    Ok(format!(
         "Everything in sesame.db is in the 1Password vault `{v}`; moved sesame.db to {m}.\n\
          It still holds your clients and tokens in plaintext. Once sesame works from the vault, \
          delete it: rm {m}\n\
@@ -64,8 +64,7 @@ fn migrate_at(vault: &Vault, path: &Path) -> Result<(), String> {
         v = vault.name(),
         m = moved.display(),
         d = dir.join("sesame.db").display(),
-    );
-    Ok(())
+    ))
 }
 
 /// Copies what the vault lacks; the conflicts, as `what (provider)`.
@@ -206,7 +205,14 @@ mod tests {
         };
         let (before_op, before_dir) = (listing(&op), listing(&dir));
 
-        assert_eq!(migrate_at(&vault, &dir.join("sesame.db")), Ok(()));
+        let path = dir.join("sesame.db");
+        assert_eq!(
+            migrate_at(&vault, &path).unwrap(),
+            format!(
+                "There is no {}: nothing to copy into the 1Password vault `v`.",
+                path.display()
+            )
+        );
         assert_eq!(listing(&dir), before_dir);
         assert_eq!(listing(&op), before_op, "1Password was called");
         let _ = std::fs::remove_dir_all(&root);

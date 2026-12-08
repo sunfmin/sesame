@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 5679,
-      "test_lines": 5343,
-      "tests": 121,
+      "prod_lines": 5594,
+      "test_lines": 5730,
+      "tests": 112,
       "failures": 0,
       "test_seconds": 3.081,
-      "covered_lines": 3907,
-      "uncovered_lines": 110
+      "covered_lines": 3739,
+      "uncovered_lines": 96
     }
   },
   "loosened": [],
@@ -47,147 +47,201 @@
     },
     {
       "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::an_item_left_empty_is_archived",
-      "hash": "6c47ea7fd6e44e68",
-      "reason": "Its assertions (the edit then ItemsArchive call sequence, the item gone, another's field kept un-archived) have none in one_password_local_copy, which drives the binary through login/refresh and never deletes; folding them into that e2e changes its vault state and layer."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::an_unchanged_update_calls_nothing_and_the_normal_form_is_what_reads_back",
-      "hash": "dbfed0aaed5fa05b",
-      "reason": "Its assertions (an unchanged save calls nothing, an empty secret is no secret, the normal form reads back, as_kept_* refuse empties) have none in reads_answer_from_the_copy; folding its writes of y, z and n into that test changes what its later token(\"y\") == None and FIRST_SYNC assertions check."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::a_write_is_pushed_at_once_keeping_other_peoples_fields",
-      "hash": "07532638b984016f",
-      "reason": "Its assertions (others' tags, sections, category, notes and fields kept; a merge onto an item changed elsewhere) have none in the over-budget test; that test's pending write on this foreign item would check a different setup, and one test of pushed and waiting writes on it would hide which behaviour failed."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::the_lock_reopens_a_copy_another_process_wrote_and_keeps_its_own",
-      "hash": "5d59e96d980b3be7",
-      "reason": "It checks one machine's two processes (an unlocked read from the Copy as opened, a locked read reopening it, one sign-in kept across own writes); the other test checks two machines and a sync. Folding the lock into it starts from a signed-in process, so the init_client count would check another state."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::another_machines_write_is_read_at_a_sync_not_before",
-      "hash": "3e69de885aff5de6",
-      "reason": "Its assertions (a second machine reads its stale Copy with no call, latest_token syncs without VaultsList) have none in the e2e, which runs one machine through the binary; the e2e's stand-in vault and process boundary are a setup it cannot share."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::reads_answer_from_the_copy_at_any_age_with_no_core_call",
-      "hash": "78ec36ead5071a80",
-      "reason": "Its assertions (an aged Copy still answers every read with no core call, a machine with no Copy makes FIRST_SYNC once) have none in the e2e, which checks pending writes and rotation on one machine through the binary; the setups cannot be shared."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::a_refused_code_most_likely_expired",
-      "hash": "45b9c59063f0c103",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check code_refused's expired-code wording, which authorize_url's test never calls; no setup to share, a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::api_headers_merge",
-      "hash": "2650ddcd06302f45",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check api_headers' merging of given headers, not token_request's refresh endpoints; no setup shared, a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::authorize_url_carries_scopes_pkce_and_params",
-      "hash": "d61e5df37a0351a0",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check authorize_url's query (scope joining, PKCE, extra params), not the refresh request; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::token_from_a_code_exchange",
-      "hash": "8dcc7f2d6a51e76b",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from on successful answers (Slack authed_user, Notion workspace), the refusals test only failures; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::token_from_a_refresh_keeps_what_it_leaves_out",
-      "hash": "4ddaa79894daedf1",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from merging a refresh answer into the previous token, which the code-exchange test (no previous) never checks"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::code_exchange_by_client_auth_and_token_body",
-      "hash": "db2b5e1c635765ad",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the code grant's request (client auth, body format, PKCE), not api_url's host check; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::device_poll_answers",
-      "hash": "16799bada8c296a7",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check device_poll's pending/slow_down/expiry answers, not the code grant's request; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::device_requests",
-      "hash": "555c30bf21108ee0",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the device grants' requests (device_url, device_code grant, no device_url refusal), which the code-exchange test does not build"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::jira_sites",
-      "hash": "ac79ff27d0bc81ee",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check pick_site and the site in the Jira API base, not the host allowlist; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::error_fields_fail_only_when_not_empty",
-      "hash": "4ec1ead2a50a9df5",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check error_in on API answers, not token_request; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::refresh_goes_to_the_refresh_endpoint",
-      "hash": "284228b7da506c09",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the refresh grant's endpoint and body per provider, the code-exchange test only the code grant; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::token_from_refusals",
-      "hash": "1df1de1beff7abfb",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from's refusals (Slack ok:false, non-JSON, no access_token), not error_in; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::wire::tests::who_signed_in",
-      "hash": "ade5a6e70df3efe9",
-      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check identity_from per provider and its refusals, not error_in; a merge would hide which failed"
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::bin/sesame::store::vault::tests::a_refused_sign_in_is_the_error_and_what_1password_cannot_take_now_waits",
-      "hash": "98fc753bc8978328",
-      "reason": "No assertion maps: the other test checks fault-free reads from the Copy with no core call; this one checks 1Password faults (sign-in refused is the error, over-budget write waits in the pending file and is read locally but not in the vault, unreachable answers the Copy's token). A merge would fold three fault behaviours into a test named for fault-free reads and hide which behaviour failed."
-    },
-    {
-      "suite": "rust",
       "test": "sesame::connect::a_fixed_port_is_one_providers_only",
       "hash": "82ac94293e522750",
       "reason": "No assertion maps: it checks redirect_port conflicts (built-in jira, a user provider via add and set, own port again allowed) through the binary; add_refuses_a_provider_that_exists checks a duplicate name on an in-memory store. Different behaviours; a merge would hide which failed."
     },
     {
       "suite": "rust",
-      "test": "sesame::bin/sesame::store::sqlite::tests::concurrent_read_then_write_waits_instead_of_failing",
+      "test": "sesame-service::store::vault::tests::an_item_left_empty_is_archived",
+      "hash": "6c47ea7fd6e44e68",
+      "reason": "Its assertions (the edit then ItemsArchive call sequence, the item gone, another's field kept un-archived) have none in one_password_local_copy, which drives the binary through login/refresh and never deletes; folding them into that e2e changes its vault state and layer."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::tests::an_unchanged_update_calls_nothing_and_the_normal_form_is_what_reads_back",
+      "hash": "dbfed0aaed5fa05b",
+      "reason": "Its assertions (an unchanged save calls nothing, an empty secret is no secret, the normal form reads back, as_kept_* refuse empties) have none in reads_answer_from_the_copy; folding its writes of y, z and n into that test changes what its later token(\"y\") == None and FIRST_SYNC assertions check."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::tests::a_write_is_pushed_at_once_keeping_other_peoples_fields",
+      "hash": "07532638b984016f",
+      "reason": "Its assertions (others' tags, sections, category, notes and fields kept; a merge onto an item changed elsewhere) have none in the over-budget test; that test's pending write on this foreign item would check a different setup, and one test of pushed and waiting writes on it would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::tests::the_lock_reopens_a_copy_another_process_wrote_and_keeps_its_own",
+      "hash": "5d59e96d980b3be7",
+      "reason": "It checks one machine's two processes (an unlocked read from the Copy as opened, a locked read reopening it, one sign-in kept across own writes); the other test checks two machines and a sync. Folding the lock into it starts from a signed-in process, so the init_client count would check another state."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::tests::another_machines_write_is_read_at_a_sync_not_before",
+      "hash": "3e69de885aff5de6",
+      "reason": "Its assertions (a second machine reads its stale Copy with no call, latest_token syncs without VaultsList) have none in the e2e, which runs one machine through the binary; the e2e's stand-in vault and process boundary are a setup it cannot share."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::tests::reads_answer_from_the_copy_at_any_age_with_no_core_call",
+      "hash": "78ec36ead5071a80",
+      "reason": "Its assertions (an aged Copy still answers every read with no core call, a machine with no Copy makes FIRST_SYNC once) have none in the e2e, which checks pending writes and rotation on one machine through the binary; the setups cannot be shared."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::a_refused_code_most_likely_expired",
+      "hash": "45b9c59063f0c103",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check code_refused's expired-code wording, which authorize_url's test never calls; no setup to share, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::api_headers_merge",
+      "hash": "2650ddcd06302f45",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check api_headers' merging of given headers, not token_request's refresh endpoints; no setup shared, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::authorize_url_carries_scopes_pkce_and_params",
+      "hash": "d61e5df37a0351a0",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check authorize_url's query (scope joining, PKCE, extra params), not the refresh request; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::token_from_a_code_exchange",
+      "hash": "02a3d19e301a9551",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from on successful answers (Slack authed_user, Notion workspace), the refusals test only failures; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::token_from_a_refresh_keeps_what_it_leaves_out",
+      "hash": "76ac17fe5ba4d288",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from merging a refresh answer into the previous token, which the code-exchange test (no previous) never checks"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::code_exchange_by_client_auth_and_token_body",
+      "hash": "db2b5e1c635765ad",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the code grant's request (client auth, body format, PKCE), not api_url's host check; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::device_poll_answers",
+      "hash": "16799bada8c296a7",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check device_poll's pending/slow_down/expiry answers, not the code grant's request; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::device_requests",
+      "hash": "555c30bf21108ee0",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the device grants' requests (device_url, device_code grant, no device_url refusal), which the code-exchange test does not build"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::jira_sites",
+      "hash": "ac79ff27d0bc81ee",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check pick_site and the site in the Jira API base, not the host allowlist; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::error_fields_fail_only_when_not_empty",
+      "hash": "4ec1ead2a50a9df5",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check error_in on API answers, not token_request; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::refresh_goes_to_the_refresh_endpoint",
+      "hash": "284228b7da506c09",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check the refresh grant's endpoint and body per provider, the code-exchange test only the code grant; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::token_from_refusals",
+      "hash": "1df1de1beff7abfb",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check token_from's refusals (Slack ok:false, non-JSON, no access_token), not error_in; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::who_signed_in",
+      "hash": "ade5a6e70df3efe9",
+      "reason": "the shared lines are the provider table built_in() builds on every call; its assertions check identity_from per provider and its refusals, not error_in; a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::tests::a_refused_sign_in_is_the_error_and_what_1password_cannot_take_now_waits",
+      "hash": "98fc753bc8978328",
+      "reason": "No assertion maps: the other test checks fault-free reads from the Copy with no core call; this one checks 1Password faults (sign-in refused is the error, over-budget write waits in the pending file and is read locally but not in the vault, unreachable answers the Copy's token). A merge would fold three fault behaviours into a test named for fault-free reads and hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::sqlite::tests::concurrent_read_then_write_waits_instead_of_failing",
       "hash": "c2d7f826e877ae75",
       "reason": "Its one assertion (expires_at == 4 after four locked read-modify-writes from threads) checks lock serialization, which reopening_keeps_rows_and_schema_version never exercises; folding the reopen round-trip into it would put two behaviours (locking, persistence) under one name and hide which failed."
     },
     {
       "suite": "rust",
-      "test": "sesame::bin/sesame::store::sqlite::tests::provider_fields_are_replaced_whole",
+      "test": "sesame-service::store::sqlite::tests::provider_fields_are_replaced_whole",
       "hash": "05a854a1fb990579",
       "reason": "a_fixed_port_is_one_providers_only drives the CLI in a subprocess and asserts only port conflicts; none of this test's assertions (a save replaces the whole field set, delete removes one provider and keeps the other) map, and the setups (CLI process vs in-process store) cannot be folded."
     },
     {
       "suite": "rust",
-      "test": "sesame::bin/sesame::store::sqlite::tests::reopening_keeps_rows_and_schema_version",
+      "test": "sesame-service::store::sqlite::tests::reopening_keeps_rows_and_schema_version",
       "hash": "9fb865a3f61050b5",
       "reason": "login_call_refresh_logout drives the binary end to end and never asserts user_version == MIGRATIONS.len() or the round trip of expires_at/resource_id/pasted across a reopen; the setups (binary + fake server vs in-process store) cannot be folded."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::setup::tests::callback_follows_redirect_port",
+      "hash": "24a8eed6f5182448",
+      "reason": "It renders a jira whose redirect_port the person changed and asserts the callback follows it and 8749 is gone; the other setup tests render the built-ins as they ship, where 8749 is what they assert, so the setups conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::tests::add_refuses_a_provider_that_exists",
+      "hash": "ae5cc7ebca5e672c",
+      "reason": "Its assertions (a second add of a name is refused, names provider set, and keeps the first definition) are on add against a store; nothing_handed_opens_the_store_once only finds a built-in there."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::tests::choices_are_the_enum_variants",
+      "hash": "4f260243b273e378",
+      "reason": "It asserts every word of each Choice field parses to its enum variant and back, on a minimal definition per word; no assertion of the add test reads a choice, and a merge would hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::tests::google_services",
+      "hash": "44cd55888f355d8f",
+      "reason": "It asserts each Google service's API base, scopes and setup; the port test it overlaps reads only redirect_port. The shared lines are the provider table built_in() builds on every call."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::tests::the_table_is_every_field",
+      "hash": "19bf6fea725616bf",
+      "reason": "It asserts the field table has exactly Provider's fields, on a literal naming every one, which stops compiling when a field is added; no other test compares the two."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::source::tests::a_refused_handed_token_is_not_refreshed_and_its_holder_is_named",
+      "hash": "2c24058c5073b2f1",
+      "reason": "Its assertions are on a Handed source (the token as it is, never refreshed, the variable's holder named); every other test's source is Stored."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::source::tests::nothing_handed_opens_the_store_once",
+      "hash": "60460f4dd1d51e86",
+      "reason": "It asserts find opens the store exactly once and answers a Stored source; the other tests build their Source themselves and never call find."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::refresh::tests::errors_name_the_next_command",
+      "hash": "696e9e32f145403c",
+      "reason": "Its assertions (not logged in names login, no client names setup, an expired token without a refresh token says so) need no token or one that cannot be refreshed, which conflicts with the refresh tests' stored token."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::help::tests::provider_add_and_set_list_every_field",
+      "hash": "4f0342c89f14e947",
+      "reason": "It asserts provider add and set list each row of the field table with its help and type; the other help tests check the manual's links and words, and the e2e help test reads no field."
     }
   ],
   "kept_files": [
@@ -262,12 +316,132 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: ~300 of its 701 prod lines are the field table itself (data: one row per Provider field with help, question, where to look), which is the point of the module: one row drives the add/set flags and their help, the per-kind checks in effective, show, export and the guide checklist. The rest is Kind's parse/collect/flag_values/check, one variant each, and the clap glue for FieldFlags; callers use a small interface (FIELDS, field, Kind methods, check, check_url, quote, FieldFlags, SERVICE_FIELD). Its churn is fields joining the table, as the module doc asks. Splitting table from Kind or the clap glue would spread one concept over several modules without hiding anything more."
+    },
+    {
+      "suite": "rust",
+      "file": "src/setup.rs",
+      "prod_lines": 168,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Already deep: one function, render(name, &Provider) -> String, hides every choice of the steps (built-in client or own, device flow, loopback or https-paste, services, placeholders filled, numbering). Its one caller prints it and its tests read its text, nothing past it. The provider's own steps are data in providers/built_in.rs; its churn was each provider kind landing (device flow, services, public client). Splitting it per step would only move prose."
+    },
+    {
+      "suite": "rust",
+      "file": "src/store/vault/stand_in.rs",
+      "prod_lines": 181,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Deep enough: it fills opcore's Core trait (three methods), the real seam between the Copy and 1Password, with a vault in files, versions, refusals and a call log behind it. Callers know only Stand::new/on and the four variables the e2e tests set, since those tests drive the binary from outside; with_fault is the in-process form of one of them. Its churn was the move from op to opcore's Core. Deletion test: the tests would need 1Password itself."
+    },
+    {
+      "suite": "rust",
+      "file": "src/store/migrate.rs",
+      "prod_lines": 158,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Already deep: one call, migrate(), hides the sync and lock, what counts as the same or a conflict per provider, one write per item so a cut run goes on, and the rename of sesame.db. migrate_at and date are its internal seams for tests; the conflict and resume rules are tested through the command. Separating the decision from its writes would need a plan type only this one-time command reads, and each write's progress line and stop count belong beside it."
+    },
+    {
+      "suite": "rust",
+      "file": "src/lib.rs",
+      "prod_lines": 292,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "The command-line seam: most of its prod lines are the clap definitions and their help text, the CLI's interface itself; the rest turns each command into sesame-core's Request, which clap cannot derive on because Flux cannot check clap's derive, and prints the Answer handle gives. Its churn is new flags and commands landing here. Deletion test: removing it only moves the clap surface, it concentrates nothing."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/providers.rs",
+      "prod_lines": 540,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "providers.rs is the definition-in-force module: its interface is the Provider/Service/Target data types plus eight calls (all, find, find_handed, add, set, show, export, remove); behind them sit the layering of built-in definition and stored fields (effective), the reduction of stored fields to the person's own changes (own_changes), per-service merge and drop, the cross-provider namespace and fixed-port checks, and the one validation point (fields::check + Provider::check). ~200 of its 540 prod lines are the Provider type itself, whose field docs are the interface. Its 90-day churn is new Provider fields landing with each built-in (slack, figma, linear, hubspot, public client) and earlier deepenings that already moved logic out (wire.rs sesame#9, refresh sesame#8, config_dir and find_handed sesame#17). The field table (fields.rs) and the built-ins (built_in.rs) are its own submodules, used by callers only through it (guide.rs reads the table, tests read built_in). Tests drive effective, the private one-place validation seam, which is the module's internal seam, not a reach past it. Deletion test: deleting it spreads layering and validation across every command; splitting the type out would only move lines."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/oauth.rs",
+      "prod_lines": 371,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "oauth.rs is the login module: its interface is three calls (login, save_pasted, refresh) plus the one choice of client in force (client/ClientSource/no_client) and two shared effects (http, now); behind login sit both flows (authorization code with PKCE over a loopback listener or a pasted https redirect, and the RFC 8628 device flow), the state check, the scope union with the stored token's grant, site picking and identity reading. Every provider quirk already moved out to wire.rs (sesame#9, #43), which builds each request and reads each answer under unit tests; what remains is the effect side only (sockets, stdin, browser, HTTP), driven end to end by tests/e2e.rs. Its 90-day churn is provider fields landing (device_url, redirect, identity_body, public client) and logic moving out to wire.rs, not one concept spread around. Deletion test: deleting it spreads the flows over main.rs; splitting the loopback listener or folding the two identify-or-warn calls would only move lines."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/store/vault.rs",
+      "prod_lines": 480,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "vault.rs is the 1Password store behind Store's provider-level interface (client, token, latest_token, save_login, keep_token, delete_*, provider_fields, locked): one call each, hiding opcore's Copy, when it syncs (on demand, ADR 0006), the machine lock and reopening a Copy another process wrote, and the write path (stage on the Copy, push, recreate an item archived elsewhere, the Landed/Waits/Refused outcome and its error or warning). It was already deepened twice: the item layout to vault::item (sesame#47), the local copy to vault::copy (sesame#55), which sesame#84 then replaced with opcore's Copy, so its churn is that redesign, not one concept spread around. What is left are one concept each: Backend (the Core the Copy signs in on, wasm or the tests' stand-in), retire_old_copy (the one-time migration, its reading in vault::old_copy), stage/push/write (one write). save_client/save_token are Store's interface, one line onto save_login. Tests drive Vault through its private constructor on the stand-in Core, the module's own seam. Deletion test: deleting it spreads sync, lock and write outcome over every Store call; splitting Backend or the write path out would only move lines."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/providers/built_in.rs",
+      "prod_lines": 658,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "built_in.rs is a data table, not logic: its interface is one call, all(), which providers.rs layers stored fields over (effective, own_changes); behind it are the eight built-in definitions (figma, github, google, hubspot, jira, linear, notion, slack), each one Provider literal whose doc comment records the provider's quirks and sources. Most of its 658 prod lines are setup prose, URLs and scope lists, one home per fact (setup details use {callback}/{scopes} so neither is written twice; strings/params/step are its only helpers). Its 90-day churn is new built-ins (hubspot, public GitHub client) and new Provider fields landing once per built-in, which is the point of writing every field in every literal: a new field fails to compile until each built-in states its value, where a ..Default base would let it default silently. No pass-through, no test reaching past it (providers.rs tests read all()). Deletion test: removing it moves the definitions elsewhere; splitting it per provider or adding a shared base only moves lines or hides each provider's choice."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/wire.rs",
+      "prod_lines": 407,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Already deep: a pure functional core (authorize_url, token_request, token_from, code_refused, device_code/device_poll, identity_from, pick_site, api_url/allows_host, api_body/api_headers, lacks_scope, error_in). Each function hides real rules (PKCE, Basic vs body client auth, form vs JSON token bodies, token_path fallback and fields kept from the previous token, RFC 8628 pending/slow_down/expiry, JSON-pointer fields, host allow-list with wildcards) behind a few arguments. Its two callers (oauth.rs, api.rs) only send what it builds, with no pass-throughs, and the tests go through the public functions, one row per provider quirk. Its 90-day churn is logic moved INTO it under test (sesame#43 device flow, #13 api body). Splitting it into OAuth and API halves would spread one concept (what a Provider's fields mean on the wire) over two shallower modules and change no interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/store.rs",
+      "prod_lines": 119,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Store is already the deep seam: one small interface (open/open_current/locked, client/token/provider-fields CRUD) hides which backend (sesame.db or the 1Password vault, ADR 0001/0006) and its sync, lock and write-through rules; callers never name a backend. The per-method match is the facade's whole job, two closed variants; a trait would only move it. Its 90-day churn is the vault backend arriving (sesame#2..#59), not a leaky interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/store/sqlite.rs",
+      "prod_lines": 285,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Already deep: its interface is the Store's CRUD (client, token, provider fields, logins, locked) and hides SQL, the 0700/0600 permissions, append-only migrations in a rollback transaction, the busy-timeout lock and the in-memory image; tests go through that interface. Its churn was the vault work (old Copy, migrate) reusing it, not this module's shape. The only leak, a pub err for callers' own tables that none used, is now private; conn() stays for old_copy's one read of its own legacy table."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/providers/fields.rs",
+      "prod_lines": 701,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Deep enough: ~300 of its 701 prod lines are the field table itself (data: one row per Provider field with help, question, where to look), which is the point of the module: one row drives the add/set flags and their help, the per-kind checks in effective, show, export and the guide checklist. The rest is Kind's parse/collect/flag_values/check, one variant each, and the clap glue for FieldFlags; callers use a small interface (FIELDS, field, Kind methods, check, check_url, quote, FieldFlags, SERVICE_FIELD). Its churn is fields joining the table, as the module doc asks. Splitting table from Kind or the clap glue would spread one concept over several modules without hiding anything more."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/setup.rs",
+      "prod_lines": 168,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Already deep: one function, render(name, &Provider) -> String, hides every choice of the steps (built-in client or own, device flow, loopback or https-paste, services, placeholders filled, numbering). Its one caller prints it and its tests read its text, nothing past it. The provider's own steps are data in providers/built_in.rs; its churn was each provider kind landing (device flow, services, public client). Splitting it per step would only move prose."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/store/vault/stand_in.rs",
+      "prod_lines": 181,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Deep enough: it fills opcore's Core trait (three methods), the real seam between the Copy and 1Password, with a vault in files, versions, refusals and a call log behind it. Callers know only Stand::new/on and the four variables the e2e tests set, since those tests drive the binary from outside; with_fault is the in-process form of one of them. Its churn was the move from op to opcore's Core. Deletion test: the tests would need 1Password itself."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/store/migrate.rs",
+      "prod_lines": 156,
+      "commits_90d": 1,
+      "commits_total": 1,
+      "reason": "Already deep: one call, migrate(), hides the sync and lock, what counts as the same or a conflict per provider, one write per item so a cut run goes on, and the rename of sesame.db. migrate_at and date are its internal seams for tests; the conflict and resume rules are tested through the command. Separating the decision from its writes would need a plan type only this one-time command reads, and each write's progress line and stop count belong beside it."
     }
   ],
   "kept_spans": [
     {
       "suite": "rust",
-      "file": "src/store/vault.rs",
+      "file": "crates/sesame-service/src/store/vault.rs",
       "start": 91,
       "end": 94,
       "function": "Backend::core",
@@ -285,8 +459,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 110,
-      "test_seconds": 6.261
+      "uncovered_lines": 96,
+      "test_seconds": 6.93
     }
   }
 }
