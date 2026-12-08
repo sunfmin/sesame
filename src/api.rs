@@ -159,4 +159,20 @@ mod tests {
         assert_eq!(*printed(json, false), *json);
         assert_eq!(*printed(b"not json", true), *b"not json");
     }
+
+    /// No service's API base holds the URL: no login is known to add the
+    /// scope, so the person names it.
+    #[test]
+    fn a_scope_no_service_adds_is_asked_for_by_name() {
+        let t = Target {
+            provider: "google".into(),
+            p: crate::providers::built_in("google"),
+            service: None,
+        };
+        let url = url::Url::parse("https://www.googleapis.com/oauth2/v3/userinfo").unwrap();
+        assert_eq!(
+            scope_hint(&t, &url),
+            "sesame: the `google` token lacks a scope this call needs; run `sesame login google --scope <scope>` with every scope it needs"
+        );
+    }
 }
