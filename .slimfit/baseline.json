@@ -218,6 +218,18 @@
       "test": "sesame::bin/sesame::providers::tests::the_table_is_every_field",
       "hash": "19bf6fea725616bf",
       "reason": "It asserts the field table has exactly Provider's fields, on a literal naming every one, which stops compiling when a field is added; no other test compares the two."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::source::tests::a_refused_handed_token_is_not_refreshed_and_its_holder_is_named",
+      "hash": "2c24058c5073b2f1",
+      "reason": "Its assertions are on a Handed source (the token as it is, never refreshed, the variable's holder named); every other test's source is Stored."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::source::tests::nothing_handed_opens_the_store_once",
+      "hash": "60460f4dd1d51e86",
+      "reason": "It asserts find opens the store exactly once and answers a Stored source; the other tests build their Source themselves and never call find."
     }
   ],
   "kept_files": [
