@@ -33,7 +33,7 @@ The manual is the binary's help: `sesame --help` first, `sesame <command>
   are ADRs 0001, 0002, 0004 and 0006 in `docs/adr/`.
 - **The manual**: written where each fact lives, assembled by
   [agent-help](https://github.com/sunfmin/agent-cli): a command's doc comment
-  on its clap variant in `src/main.rs`, a topic in `src/help/<topic>.md`
+  on its clap variant in `src/lib.rs`, a topic in `src/help/<topic>.md`
   registered in `src/help.rs`. `skills/sesame/SKILL.md` sends an agent to
   `sesame --help`.
 
