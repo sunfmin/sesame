@@ -3,13 +3,13 @@
 //! the request, refreshes and retries once on a 401, says which login adds a
 //! missing scope on a 403, and hands back the answer.
 
-use crate::command::{Answer, Call};
 use crate::oauth;
 use crate::providers::Target;
 use crate::refresh;
 use crate::source::{self, Refused};
 use crate::store::{Store, Token};
 use crate::wire;
+use sesame_core::command::{Answer, Call};
 
 /// Make the call; `ok` is false when the API answered with an error status
 /// or an error field.

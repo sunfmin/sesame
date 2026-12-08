@@ -1669,6 +1669,8 @@ dependencies = [
  "flux-alloc",
  "flux-core",
  "flux-rs",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

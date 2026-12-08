@@ -1,7 +1,6 @@
 //! The effect crate of sesame: the store, the sign-ins and the API calls.
 //! `handle` answers each command; the binary crate parses and prints.
 mod api;
-mod command;
 mod guide;
 mod oauth;
 mod providers;
@@ -15,9 +14,9 @@ mod store;
 mod version;
 mod wire;
 
-pub use command::{Answer, Call, ProviderCommand, Request, StoreCommand};
 pub use providers::FieldFlags;
 pub use providers::fields::FIELDS;
+pub use sesame_core::command::{Answer, Call, ProviderCommand, Request, StoreCommand};
 pub use store::take_token;
 
 use standing::who;

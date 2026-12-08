@@ -1,9 +1,12 @@
 //! Each command as data: what the binary asks (`Request`) and what it prints
 //! (`Answer`). A `Request` holds what the command line said, never a secret:
 //! a secret is read by the command that stores it.
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// One command, its arguments as clap checked them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "command", rename_all = "snake_case")]
 pub enum Request {
     Providers,
     Provider(ProviderCommand),
@@ -39,6 +42,7 @@ pub enum Request {
 }
 
 /// One call to a provider's API.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Call {
     pub provider: String,
     pub path: String,
@@ -48,6 +52,8 @@ pub struct Call {
     pub include: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "verb", rename_all = "snake_case")]
 pub enum ProviderCommand {
     Add {
         name: String,
@@ -72,12 +78,16 @@ pub enum ProviderCommand {
     },
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "verb", rename_all = "snake_case")]
 pub enum StoreCommand {
     Migrate,
 }
 
 /// What a command ends with. What it says on the way (a login's URL, a
 /// warning, an API's status line) it has written to stderr.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
 pub enum Answer {
     /// An API's answer, as it came; a failed call may have an `error` to say
     /// after it.

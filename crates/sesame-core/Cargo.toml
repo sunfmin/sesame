@@ -1,6 +1,6 @@
 [package]
 name = "sesame-core"
-description = "What sesame decides without touching the world: when a stored token is used and when it is refreshed"
+description = "What sesame decides without touching the world: each command as data, when a stored token is used and when it is refreshed"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -14,6 +14,8 @@ publish = false
 flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b37868e40e410e635985060ba" }
 flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b37868e40e410e635985060ba" }
 flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b37868e40e410e635985060ba" }
+serde.workspace = true
+serde_json.workspace = true
 
 # `cargo flux` (through ../../verify.sh) checks every function of this crate,
 # and ../../gate.sh fails unless none is trusted or ignored.
