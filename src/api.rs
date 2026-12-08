@@ -9,6 +9,7 @@ use crate::refresh;
 use crate::source::{self, Refused};
 use crate::store::{Store, Token};
 use crate::wire;
+use std::borrow::Cow;
 use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
@@ -104,16 +105,9 @@ impl Call {
             eprintln!("{}", scope_hint(&t, &url));
         }
         let mut out = std::io::stdout().lock();
-        let pretty = std::io::stdout()
-            .is_terminal()
-            .then(|| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-            .flatten()
-            .and_then(|v| serde_json::to_string_pretty(&v).ok());
-        match pretty {
-            Some(s) => writeln!(out, "{s}"),
-            None => out.write_all(&bytes),
-        }
-        .map_err(|e| e.to_string())?;
+        let terminal = out.is_terminal();
+        out.write_all(&printed(&bytes, terminal))
+            .map_err(|e| e.to_string())?;
         if !status.is_success() {
             return Ok(ExitCode::FAILURE);
         }
@@ -122,6 +116,14 @@ impl Call {
             return Ok(ExitCode::FAILURE);
         }
         Ok(ExitCode::SUCCESS)
+    }
+}
+
+/// An answer as stdout gets it: as it came, or, JSON on a terminal, indented.
+fn printed(answer: &[u8], terminal: bool) -> Cow<'_, [u8]> {
+    match serde_json::from_slice::<serde_json::Value>(answer) {
+        Ok(v) if terminal => format!("{v:#}\n").into_bytes().into(),
+        _ => answer.into(),
     }
 }
 
@@ -143,5 +145,18 @@ fn scope_hint(t: &Target, url: &url::Url) -> String {
             "sesame: the `{p}` token lacks a scope this call needs; run `sesame login {p} --scope <scope>` with every scope it needs",
             p = t.provider
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_is_indented_on_a_terminal_only() {
+        let json = br#"{"me":"felix"}"#;
+        assert_eq!(*printed(json, true), *b"{\n  \"me\": \"felix\"\n}\n");
+        assert_eq!(*printed(json, false), *json);
+        assert_eq!(*printed(b"not json", true), *b"not json");
     }
 }
