@@ -60,14 +60,12 @@ mod tests {
     use super::*;
     use crate::providers::fields::FIELDS;
 
+    /// Every part holds, and none names what its reader cannot open.
     #[test]
     fn the_manual_is_whole() {
-        agent_help::check(&manual()).unwrap();
-    }
-
-    #[test]
-    fn no_help_names_what_its_reader_cannot_open() {
-        let all = manual().manual().unwrap();
+        let manual = manual();
+        agent_help::check(&manual).unwrap();
+        let all = manual.manual().unwrap();
         for word in ["{const:", "ADR", "docs/", "src/"] {
             assert!(!all.contains(word), "the manual holds {word:?}");
         }
