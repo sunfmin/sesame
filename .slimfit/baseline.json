@@ -324,6 +324,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "Already deep: one function, render(name, &Provider) -> String, hides every choice of the steps (built-in client or own, device flow, loopback or https-paste, services, placeholders filled, numbering). Its one caller prints it and its tests read its text, nothing past it. The provider's own steps are data in providers/built_in.rs; its churn was each provider kind landing (device flow, services, public client). Splitting it per step would only move prose."
+    },
+    {
+      "suite": "rust",
+      "file": "src/store/vault/stand_in.rs",
+      "prod_lines": 181,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Deep enough: it fills opcore's Core trait (three methods), the real seam between the Copy and 1Password, with a vault in files, versions, refusals and a call log behind it. Callers know only Stand::new/on and the four variables the e2e tests set, since those tests drive the binary from outside; with_fault is the in-process form of one of them. Its churn was the move from op to opcore's Core. Deletion test: the tests would need 1Password itself."
     }
   ],
   "kept_spans": [
