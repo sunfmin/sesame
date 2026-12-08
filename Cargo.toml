@@ -9,7 +9,7 @@ edition = "2024"
 members = ["crates/sesame-core"]
 
 [dependencies]
-agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "9ddb83c6652e6c86a1df62b687548eee7cf5788f" }
+agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "0a08d5b7f8093e5b557aca6a9a2b890075f75c4d" }
 base64 = "0.23.1"
 clap = { version = "4.6.7", features = ["derive"] }
 opcore = { git = "https://github.com/sunfmin/opcore", rev = "453aaa0ce1e31fc7b5fda919222e2f8f5138b81a" }
