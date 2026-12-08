@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "sesame releases macOS alone, which `agent-cli.toml` declares (`release = \"macos\"`): agent-cli's `release.sh check` compiles the platforms built besides macOS, here none, and the gate's `dry` already builds every target released.",
+  "source": "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md:41",
+  "why": "a description of how sesame declares its one release platform, and of agent-cli's release.sh check: no behaviour of sesame's a run could break"
+}
