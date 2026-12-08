@@ -194,6 +194,30 @@
       "test": "sesame::bin/sesame::setup::tests::callback_follows_redirect_port",
       "hash": "24a8eed6f5182448",
       "reason": "It renders a jira whose redirect_port the person changed and asserts the callback follows it and 8749 is gone; the other setup tests render the built-ins as they ship, where 8749 is what they assert, so the setups conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::providers::tests::add_refuses_a_provider_that_exists",
+      "hash": "ae5cc7ebca5e672c",
+      "reason": "Its assertions (a second add of a name is refused, names provider set, and keeps the first definition) are on add against a store; nothing_handed_opens_the_store_once only finds a built-in there."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::providers::tests::choices_are_the_enum_variants",
+      "hash": "4f260243b273e378",
+      "reason": "It asserts every word of each Choice field parses to its enum variant and back, on a minimal definition per word; no assertion of the add test reads a choice, and a merge would hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::providers::tests::google_services",
+      "hash": "44cd55888f355d8f",
+      "reason": "It asserts each Google service's API base, scopes and setup; the port test it overlaps reads only redirect_port. The shared lines are the provider table built_in() builds on every call."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::bin/sesame::providers::tests::the_table_is_every_field",
+      "hash": "19bf6fea725616bf",
+      "reason": "It asserts the field table has exactly Provider's fields, on a literal naming every one, which stops compiling when a field is added; no other test compares the two."
     }
   ],
   "kept_files": [

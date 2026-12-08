@@ -810,20 +810,9 @@ mod tests {
     }
 
     #[test]
-    fn built_in_ports_are_distinct() {
-        let mut ports: Vec<u16> = built_in::all()
-            .values()
-            .filter_map(|p| p.redirect_port)
-            .collect();
-        let n = ports.len();
-        ports.sort();
-        ports.dedup();
-        assert_eq!(ports.len(), n);
-    }
-
-    #[test]
-    fn built_ins_are_valid() {
+    fn built_ins_are_valid_and_their_ports_distinct() {
         let all = built_in::all();
+        let mut ports = BTreeMap::new();
         for name in [
             "figma", "github", "google", "jira", "linear", "notion", "slack",
         ] {
@@ -835,6 +824,10 @@ mod tests {
             // a platform review, or (Linear) an app not registered yet.
             let want = (name == "github").then_some("Ov23lixcdQzENmcAaKYU");
             assert_eq!(p.public_client_id.as_deref(), want, "{name}");
+            if let Some(port) = p.redirect_port {
+                let other = ports.insert(port, name);
+                assert_eq!(other, None, "{name} has the port {port} too");
+            }
         }
     }
 
@@ -880,8 +873,10 @@ mod tests {
         assert_eq!(g.services.len(), 5);
     }
 
+    /// A changed field, a changed service and a dropped one change only
+    /// themselves: the rest of the built-in stays in force.
     #[test]
-    fn a_changed_service_is_stored_alone() {
+    fn user_fields_override_only_themselves() {
         let g = built_in("google");
         let base = as_fields(&g);
         let mut gmail = as_fields(&g.services["gmail"]);
@@ -890,8 +885,13 @@ mod tests {
             Some(&Value::Object(gmail.clone()))
         );
         gmail.insert("scopes".into(), json!(["x"]));
-        let user = fields(json!({"services.gmail": gmail, "services.youtube": null}));
+        let user = fields(json!({
+            "scopes": ["email"], "services.gmail": gmail, "services.youtube": null,
+        }));
         let p = effective("google", Some(&g), &user).unwrap();
+        assert_eq!(p.scopes, ["email"]);
+        assert_eq!(p.auth_url, g.auth_url);
+        assert_eq!(p.setup.len(), g.setup.len());
         assert_eq!(p.services["gmail"].scopes, ["x"]);
         assert_eq!(p.services["drive"], g.services["drive"]);
         assert!(!p.services.contains_key("youtube"));
@@ -950,15 +950,6 @@ mod tests {
         );
         let e = effective("a", None, &f).unwrap_err();
         assert!(e.contains("service name `b d`"), "{e}");
-    }
-
-    #[test]
-    fn user_fields_override_only_themselves() {
-        let g = built_in("google");
-        let p = effective("google", Some(&g), &fields(json!({"scopes": ["email"]}))).unwrap();
-        assert_eq!(p.scopes, ["email"]);
-        assert_eq!(p.auth_url, g.auth_url);
-        assert_eq!(p.setup.len(), g.setup.len());
     }
 
     #[test]
