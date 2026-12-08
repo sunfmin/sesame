@@ -15,7 +15,7 @@ item alone, and every write read its item first.
 
 ## Decision
 
-- **`Op` is opcore's Client** (in `src/store/vault.rs` then), signed in on a
+- **`Op` is opcore's Client** (in `crates/sesame-service/src/store/vault.rs` then), signed in on a
   process's first request only: a command the copy answers never signs in.
   No `op`, no child; the token is taken out of the environment.
 - **Items are opcore's structs**, laid out as ADR 0001 says: in `op` a
@@ -28,8 +28,8 @@ item alone, and every write read its item first.
   written over. What the write answers is kept, never read back.
 - **The seal is opcore's `Sealer`**, sesame's format byte for byte, same
   context: a copy sealed before opens after, `unwritten_tokens` intact
-  (`tests/fixtures/1password-copy-55d7766`).
-- **Tests** run the binary on a stand-in Core (`src/store/vault/stand_in.rs`,
+  (`crates/sesame-service/tests/fixtures/1password-copy-55d7766`).
+- **Tests** run the binary on a stand-in Core (`crates/sesame-service/src/store/vault/stand_in.rs`,
   debug builds only); the store's own use `Memory`.
 
 ## Consequences

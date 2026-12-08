@@ -445,7 +445,7 @@ impl FakeProvider {
 }
 
 /// A 1Password vault for a test: sesame's stand-in for 1Password's Core
-/// (src/store/vault/stand_in.rs, in a debug build only), its items and call
+/// (crates/sesame-service/src/store/vault/stand_in.rs, in a debug build only), its items and call
 /// log in a scratch dir.
 pub struct FakeVault {
     _scratch: Scratch,

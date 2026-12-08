@@ -1,24 +1,14 @@
-mod api;
-mod guide;
+//! sesame's binary crate: it parses the command line into a `Request`, hands
+//! it to the effect crate's `handle` (crates/sesame-service), and prints the
+//! `Answer`.
 mod help;
-mod oauth;
-mod providers;
-mod refresh;
-mod setup;
-mod source;
-mod standing;
-mod store;
-// build.rs runs it to stamp the version; compiled here too, for its tests.
-#[cfg_attr(not(test), allow(dead_code))]
-mod version;
-mod wire;
 
 use clap::{FromArgMatches, Parser, Subcommand};
 use help::groups;
-use standing::who;
-use std::io::Read;
+use sesame_service::{Answer, Call, FieldFlags, ProviderCommand, Request, StoreCommand};
+use std::borrow::Cow;
+use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
-use store::{Client, Store};
 
 agent_help::binary!("sesame");
 
@@ -42,7 +32,7 @@ agent_help::binary!("sesame");
 #[derive(Parser)]
 #[command(
     name = "sesame",
-    version = env!("SESAME_VERSION"),
+    version = sesame_service::VERSION,
     disable_help_subcommand = true,
     verbatim_doc_comment
 )]
@@ -53,6 +43,22 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    #[command(flatten)]
+    Request(Command),
+    /// Show one topic of this manual, or all of it.
+    ///
+    /// `sesame help <topic>` shows a topic, `sesame help all` the whole manual, every command and topic in full; without a topic it shows what `sesame --help` does. An unknown topic is a usage error naming the topics.
+    #[command(next_help_heading = groups::AGENT, verbatim_doc_comment)]
+    Help {
+        /// The topic, such as `signing-in`, or `all`.
+        #[arg(verbatim_doc_comment)]
+        topic: Option<String>,
+    },
+}
+
+/// The commands `handle` answers.
+#[derive(Subcommand)]
+enum Command {
     /// List the providers and their services, and where you stand with each.
     ///
     /// Run it first. It prints one line per provider, then one per service of it, indented: the name, whether a client is stored and you are signed in, where the token comes from, the next step (`next: sesame setup jira`), and what it is. Reads the store; with the 1Password store it syncs its local copy first.
@@ -157,16 +163,7 @@ enum Cmd {
     ///
     /// The path is resolved under the API base; a full URL is sent only to a host the provider lists. On a 401 the stored token is refreshed and the call made once more; on a 403 for want of a scope it says which login adds it. The answer goes to stdout as it came, pretty-printed on a terminal; the status line goes to stderr when it is an error or with `-i`. It exits non-zero when the API answered an error status, or an error field the provider names (GraphQL `errors`). A token handed in the environment is used as it is (see [handed tokens](help:handed-token)).
     #[command(next_help_heading = groups::AGENT, verbatim_doc_comment)]
-    Api(api::Call),
-    /// Show one topic of this manual, or all of it.
-    ///
-    /// `sesame help <topic>` shows a topic, `sesame help all` the whole manual, every command and topic in full; without a topic it shows what `sesame --help` does. An unknown topic is a usage error naming the topics.
-    #[command(next_help_heading = groups::AGENT, verbatim_doc_comment)]
-    Help {
-        /// The topic, such as `signing-in`, or `all`.
-        #[arg(verbatim_doc_comment)]
-        topic: Option<String>,
-    },
+    Api(ApiArgs),
 }
 
 #[derive(Subcommand)]
@@ -189,7 +186,7 @@ enum ProviderCmd {
         #[arg(verbatim_doc_comment)]
         name: String,
         #[command(flatten)]
-        fields: providers::FieldFlags,
+        fields: FieldFlags,
     },
     /// Change a provider's fields; a repeatable flag replaces its whole list.
     ///
@@ -200,7 +197,7 @@ enum ProviderCmd {
         #[arg(verbatim_doc_comment)]
         name: String,
         #[command(flatten)]
-        fields: providers::FieldFlags,
+        fields: FieldFlags,
     },
     /// Print the definition in force as JSON, each field marked `built-in`, `user` or `default`.
     #[command(verbatim_doc_comment)]
@@ -239,15 +236,120 @@ enum ProviderCmd {
     },
 }
 
-fn main() -> ExitCode {
-    store::take_token();
-    match run(parse()) {
-        Ok(code) => code,
-        Err(e) => {
-            eprintln!("sesame: {e}");
-            ExitCode::FAILURE
+/// The arguments of `sesame api`.
+#[derive(clap::Args)]
+struct ApiArgs {
+    /// A provider, or a service of one (`gmail`), whose API base paths are under.
+    #[arg(verbatim_doc_comment)]
+    provider: String,
+    /// Path under the API base, or a full URL on one of the provider's hosts.
+    #[arg(verbatim_doc_comment)]
+    path: String,
+    /// The HTTP method: GET, or POST when `-d` is given.
+    #[arg(short = 'X', long, verbatim_doc_comment)]
+    method: Option<String>,
+    /// Header `Name: value`; repeatable. One the provider sends on every call (`--api-header`) is replaced by the one of that name.
+    #[arg(short = 'H', long = "header", verbatim_doc_comment)]
+    headers: Vec<String>,
+    /// Request body; `@file` reads a file, `@-` reads stdin. Implies POST.
+    #[arg(short = 'd', long, verbatim_doc_comment)]
+    data: Option<String>,
+    /// Print the status line and response headers to stderr.
+    #[arg(short = 'i', long, verbatim_doc_comment)]
+    include: bool,
+}
+
+impl From<Command> for Request {
+    fn from(command: Command) -> Request {
+        match command {
+            Command::Providers => Request::Providers,
+            Command::Provider { cmd } => Request::Provider(match *cmd {
+                ProviderCmd::Add { name, fields } => ProviderCommand::Add {
+                    name,
+                    fields: fields.0,
+                },
+                ProviderCmd::Set { name, fields } => ProviderCommand::Set {
+                    name,
+                    fields: fields.0,
+                },
+                ProviderCmd::Show { name } => ProviderCommand::Show { name },
+                ProviderCmd::Rm { name } => ProviderCommand::Rm { name },
+                ProviderCmd::Guide => ProviderCommand::Guide,
+                ProviderCmd::Discover { url } => ProviderCommand::Discover { url },
+                ProviderCmd::Export { name } => ProviderCommand::Export { name },
+            }),
+            Command::Store {
+                cmd: StoreCmd::Migrate,
+            } => Request::Store(StoreCommand::Migrate),
+            Command::Setup { provider } => Request::Setup { provider },
+            Command::Client {
+                provider,
+                client_id,
+                secret_stdin,
+                no_secret,
+                reset,
+            } => Request::Client {
+                provider,
+                client_id,
+                secret_stdin,
+                no_secret,
+                reset,
+            },
+            Command::Login {
+                provider,
+                token,
+                token_stdin,
+                scopes,
+                no_browser,
+                browser,
+                site,
+            } => Request::Login {
+                provider,
+                token,
+                token_stdin,
+                scopes,
+                no_browser,
+                browser,
+                site,
+            },
+            Command::Logout { provider } => Request::Logout { provider },
+            Command::Token {
+                provider,
+                json,
+                min_life,
+            } => Request::Token {
+                provider,
+                json,
+                min_life,
+            },
+            Command::Api(ApiArgs {
+                provider,
+                path,
+                method,
+                headers,
+                data,
+                include,
+            }) => Request::Api(Call {
+                provider,
+                path,
+                method,
+                headers,
+                data,
+                include,
+            }),
         }
     }
+}
+
+fn main() -> ExitCode {
+    sesame_service::take_token();
+    let answer = match parse().cmd {
+        Cmd::Request(command) => sesame_service::handle(command.into()),
+        Cmd::Help { topic } => Answer::Printed {
+            stdout: help::answer(topic.as_deref()).unwrap_or_else(|e| e.exit()),
+        },
+    };
+    print(answer).unwrap_or_else(|e| fail(&e.to_string()))
 }
 
 /// Parse without the manual when the line parses; `--help`, `-h` and a line
@@ -265,217 +367,60 @@ fn parse() -> Cli {
     })
 }
 
-fn run(cli: Cli) -> Result<ExitCode, String> {
-    match cli.cmd {
-        Cmd::Providers => {
-            let store = Store::open_current()?;
-            for (name, p) in providers::all(&store)? {
-                let st = standing::standing(&store, &name, &p)?;
-                let state = st.state.label();
-                let source = st.source().map(|s| s.label()).unwrap_or_default();
-                let next_col =
-                    |n: Option<&String>| n.map(|n| format!("next: {n}")).unwrap_or_default();
-                let next = next_col(st.next().as_ref());
-                println!("{name:<12} {state:<24} {source:<16} {next:<28} {}", p.about);
-                for (s, svc) in st.services.iter().zip(p.services.values()) {
-                    let (service, state) = (&s.name, s.label());
-                    let next = next_col(s.next.as_ref());
-                    println!(
-                        "  {service:<10} {state:<24} {:<16} {next:<28} {}",
-                        "", svc.about
-                    );
-                }
+/// Prints `answer`; its exit code.
+fn print(answer: Answer) -> std::io::Result<ExitCode> {
+    let mut out = std::io::stdout().lock();
+    let code = match answer {
+        Answer::Printed { stdout } => {
+            out.write_all(stdout.as_bytes())?;
+            ExitCode::SUCCESS
+        }
+        Answer::Done { stderr } => {
+            eprintln!("{stderr}");
+            ExitCode::SUCCESS
+        }
+        Answer::Called { body, ok, error } => {
+            let terminal = out.is_terminal();
+            out.write_all(&printed(&body, terminal))?;
+            match error {
+                Some(e) => fail(&e),
+                None if ok => ExitCode::SUCCESS,
+                None => ExitCode::FAILURE,
             }
         }
-        Cmd::Provider { cmd } => provider(*cmd)?,
-        Cmd::Store {
-            cmd: StoreCmd::Migrate,
-        } => store::migrate()?,
-        Cmd::Setup { provider } => {
-            let t = providers::find(&Store::open()?, &provider)?;
-            print!("{}", setup::render(&t.provider, &t.p));
-        }
-        Cmd::Client {
-            provider, reset, ..
-        } if reset => {
-            let store = Store::open()?;
-            let t = providers::find(&store, &provider)?;
-            let had = store.delete_client(&t.provider)?;
-            let then = if oauth::client(&store, &t.provider, &t.p)?.is_some() {
-                "login uses the built-in client"
-            } else {
-                "it has no built-in client: store one with `sesame client` to log in"
-            };
-            let what = if had {
-                "Forgot your"
-            } else {
-                "There was no stored"
-            };
-            eprintln!("{what} `{}` client; {then}.", t.provider);
-        }
-        Cmd::Client {
-            provider,
-            client_id,
-            secret_stdin,
-            no_secret,
-            ..
-        } => {
-            let store = Store::open()?;
-            let provider = providers::find(&store, &provider)?.provider;
-            let client_id = client_id.ok_or("give --client-id, or --reset")?;
-            let client_secret = if no_secret {
-                None
-            } else if secret_stdin {
-                let mut s = String::new();
-                std::io::stdin()
-                    .read_to_string(&mut s)
-                    .map_err(|e| e.to_string())?;
-                Some(s.trim().to_string())
-            } else {
-                Some(rpassword::prompt_password("Client secret: ").map_err(|e| e.to_string())?)
-            };
-            store.save_client(
-                &provider,
-                &Client {
-                    client_id,
-                    client_secret,
-                },
-            )?;
-            eprintln!("Stored the `{provider}` client.");
-        }
-        Cmd::Login {
-            provider,
-            token,
-            token_stdin,
-            ..
-        } if token || token_stdin => {
-            let store = Store::open()?;
-            let t = providers::find(&store, &provider)?;
-            let (provider, p) = (t.provider, t.p);
-            let pasted = if token_stdin {
-                let mut s = String::new();
-                std::io::stdin()
-                    .read_to_string(&mut s)
-                    .map_err(|e| e.to_string())?;
-                s
-            } else {
-                rpassword::prompt_password("Token: ").map_err(|e| e.to_string())?
-            };
-            let t = oauth::save_pasted(&store, &provider, &p, &pasted)?;
-            eprintln!("Stored the pasted `{provider}` token{}.", who(&t));
-        }
-        Cmd::Login {
-            provider,
-            scopes,
-            no_browser,
-            browser,
-            site,
-            ..
-        } => {
-            let store = Store::open()?;
-            let t = providers::find(&store, &provider)?;
-            let opts = oauth::LoginOptions {
-                scopes: (!scopes.is_empty()).then_some(scopes),
-                open_browser: !no_browser && std::env::var_os("SSH_CONNECTION").is_none(),
-                site,
-                loopback: browser,
-            };
-            let token = oauth::login(&store, &t, &opts)?;
-            let service = t
-                .service
-                .as_ref()
-                .map(|s| format!(" for `{s}`"))
-                .unwrap_or_default();
-            eprintln!("Logged in to `{}`{service}{}.", t.provider, who(&token));
-        }
-        Cmd::Logout { provider } => {
-            let store = Store::open()?;
-            let provider = providers::find(&store, &provider)?.provider;
-            store.delete_token(&provider)?;
-            eprintln!("Logged out of `{provider}` (the token of all its services).");
-        }
-        Cmd::Token {
-            provider,
-            json,
-            min_life,
-        } => {
-            let (t, source) = source::find(&provider, Store::open)?;
-            let token = source.token(&t, min_life.unwrap_or(refresh::MIN_LIFE))?;
-            if json {
-                let v = serde_json::json!({
-                    "access_token": token.access_token,
-                    "expires_at": token.expires_at,
-                });
-                println!("{v}");
-            } else {
-                println!("{}", token.access_token);
-            }
-        }
-        Cmd::Api(call) => return call.run(),
-        Cmd::Help { topic } => match help::answer(topic.as_deref()) {
-            Ok(markdown) => print!("{markdown}"),
-            Err(e) => e.exit(),
-        },
-    }
-    Ok(ExitCode::SUCCESS)
+        Answer::Refused { error } => fail(&error),
+    };
+    out.flush()?;
+    Ok(code)
 }
 
-/// `sesame provider …`.
-fn provider(cmd: ProviderCmd) -> Result<(), String> {
-    match cmd {
-        ProviderCmd::Add { name, fields } => {
-            providers::add(&Store::open()?, &name, fields.0)?;
-            eprintln!("Added the provider `{name}`; next: sesame setup {name}");
-        }
-        ProviderCmd::Set { name, fields } => {
-            providers::set(&Store::open()?, &name, fields.0)?;
-            eprintln!("Changed the provider `{name}`; see it with `sesame provider show {name}`.");
-        }
-        ProviderCmd::Show { name } => {
-            let v = providers::show(&Store::open()?, &name)?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?
-            );
-        }
-        ProviderCmd::Rm { name } => eprintln!("{}", providers::remove(&Store::open()?, &name)?),
-        ProviderCmd::Guide => print!("{}", guide::render()),
-        ProviderCmd::Discover { url } => print!("{}", guide::discover(&url)?),
-        ProviderCmd::Export { name } => print!("{}", providers::export(&Store::open()?, &name)?),
+fn fail(error: &str) -> ExitCode {
+    eprintln!("sesame: {error}");
+    ExitCode::FAILURE
+}
+
+/// An answer as stdout gets it: as it came, or, JSON on a terminal, indented.
+fn printed(answer: &[u8], terminal: bool) -> Cow<'_, [u8]> {
+    match serde_json::from_slice::<serde_json::Value>(answer) {
+        Ok(v) if terminal => format!("{v:#}\n").into_bytes().into(),
+        _ => answer.into(),
     }
-    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn the_command_tree_is_well_formed() {
-        <super::Cli as clap::CommandFactory>::command().debug_assert();
+        <Cli as clap::CommandFactory>::command().debug_assert();
     }
 
-    /// A command opens the store once and hands it down: only the command
-    /// entry points (`main.rs`, `api.rs`) open it, never a function they call.
     #[test]
-    fn only_commands_open_the_store() {
-        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut stack = vec![src.clone()];
-        while let Some(dir) = stack.pop() {
-            for e in std::fs::read_dir(dir).unwrap().flatten() {
-                let path = e.path();
-                if path.is_dir() {
-                    stack.push(path);
-                    continue;
-                }
-                let rel = path.strip_prefix(&src).unwrap().to_string_lossy();
-                if ["main.rs", "api.rs"].contains(&rel.as_ref()) {
-                    continue;
-                }
-                let text = std::fs::read_to_string(&path).unwrap();
-                assert!(
-                    !text.contains(concat!("Store", "::open(")),
-                    "{rel} opens the store: take a `&Store` from the command instead"
-                );
-            }
-        }
+    fn json_is_indented_on_a_terminal_only() {
+        let json = br#"{"me":"felix"}"#;
+        assert_eq!(*printed(json, true), *b"{\n  \"me\": \"felix\"\n}\n");
+        assert_eq!(*printed(json, false), *json);
+        assert_eq!(*printed(b"not json", true), *b"not json");
     }
 }

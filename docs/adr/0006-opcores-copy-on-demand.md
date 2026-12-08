@@ -48,7 +48,7 @@ formats, two sync policies: two homes for one vault access.
   process within it leaves the write waiting; every staged write warns
   that it is staged, even when pushed at once.
 - Tested: `store::vault` (no Core call from a Copy synced in 1970; the old
-  Copy's token, `tests/fixtures/1password-copy-55d7766`), and in
+  Copy's token, `crates/sesame-service/tests/fixtures/1password-copy-55d7766`), and in
   tests/e2e.rs `a_refreshed_token_is_written_at_once_or_waits` and
   `a_refused_token_syncs_once_and_retries_with_the_vaults`.
 

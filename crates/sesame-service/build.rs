@@ -15,7 +15,12 @@ fn git(args: &[&str]) -> Option<String> {
 fn main() {
     println!("cargo:rerun-if-env-changed=SESAME_RELEASE");
     // A new commit, tag or checkout, or an edit, changes the development form.
-    for path in ["src", "build.rs", "Cargo.toml", "Cargo.lock"] {
+    for path in [
+        "../../src",
+        "../../crates",
+        "../../Cargo.toml",
+        "../../Cargo.lock",
+    ] {
         println!("cargo:rerun-if-changed={path}");
     }
     for dir in [
