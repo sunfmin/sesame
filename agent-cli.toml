@@ -2,3 +2,8 @@ name = "sesame"
 with = ["db"]
 # The macOS universal binary alone (ADR 0003).
 release = "macos"
+
+# The same store is sesame.db or a 1Password vault, which has no transaction.
+[[departure]]
+rule = "changes"
+adr = "docs/adr/0007-no-changes-command-over-two-stores.md"
