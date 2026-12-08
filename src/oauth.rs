@@ -439,12 +439,12 @@ pub fn refresh(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Answers the one request it gets with `status` and `body`, on a
     /// loopback port in this process; returns its base URL.
-    fn answer_once(status: &'static str, body: &'static str) -> String {
+    pub(crate) fn answer_once(status: &'static str, body: &'static str) -> String {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         std::thread::spawn(move || {
