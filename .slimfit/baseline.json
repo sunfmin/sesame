@@ -272,6 +272,15 @@
       "test": "sesame-service::refresh::tests::stale_token_is_refreshed_and_stored",
       "hash": "171e35d36a03ec54",
       "reason": "It checks a stale token's failed refresh stores nothing and a refresh gets the stored refresh token and stores the new one; the fresh-token test asserts neither. The setups conflict: a stale token (expiring in 30 s) vs. a fresh one, the freshness being what each decides."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::release::any_other_red_run_fails_the_cut_at_once_with_its_annotations",
+      "kind": "slow-test",
+      "hash": "4f9402cfdf0c4a55",
+      "seconds": 1.269,
+      "suite_seconds": 9.423,
+      "reason": "Its time is the real packaging/release.sh cut run four times, as processes, against faked gh, cargo and a bare origin: each case a different red outcome (one failed job, two jobs, cancelled, no jobs) with its annotations and no tag left. Fewer runs would test fewer outcomes; the fakes are already the cheapest seam."
     }
   ],
   "kept_files": [
