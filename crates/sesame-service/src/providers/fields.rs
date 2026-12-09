@@ -656,11 +656,8 @@ pub fn quote(s: &str) -> String {
 /// A `--service` value as its name and the service's fields given.
 fn service_flag(spec: &str) -> Result<(String, Map<String, Value>), String> {
     let mut f = if spec.trim_start().starts_with('{') {
-        match serde_json::from_str(spec) {
-            Ok(Value::Object(m)) => m,
-            Ok(_) => return Err(format!("--service `{spec}` is not a JSON object")),
-            Err(e) => return Err(format!("--service `{spec}` is not JSON: {e}")),
-        }
+        serde_json::from_str(spec)
+            .map_err(|e| format!("--service `{spec}` is not a JSON object: {e}"))?
     } else {
         let mut m = Map::new();
         let mut scopes = Vec::new();

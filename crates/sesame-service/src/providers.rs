@@ -920,6 +920,7 @@ mod tests {
             ("name=a,base=x", "unknown key `base`"),
             ("name=a,x", "not key=value"),
             ("[1]", "not key=value"),
+            (r#"{"name": "a""#, "is not a JSON object"),
         ] {
             let e = flags(&["--service", bad]).unwrap_err();
             assert!(e.contains(want), "{bad}: {e}");
