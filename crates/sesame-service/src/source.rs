@@ -11,6 +11,7 @@ use crate::refresh::{self, Refresh};
 use crate::store::{Store, Token};
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 
 /// Where the token of a command comes from.
 pub enum Source {
@@ -108,19 +109,32 @@ pub struct Handed {
 /// `name`'s target and the token handed for it, when one is: the service's
 /// variable, else its provider's. `None` when neither is set, and the db is used.
 fn handed(name: &str) -> Result<Option<(Target, Handed)>, String> {
-    if !std::env::vars_os().any(|(k, _)| k.to_string_lossy().starts_with(TOKEN_PREFIX)) {
+    let env = std::env::vars_os()
+        .map(|(k, v)| (k.to_string_lossy().into_owned(), v))
+        .collect();
+    handed_in(name, &env)
+}
+
+/// `handed`, in the environment `env`.
+fn handed_in(
+    name: &str,
+    env: &BTreeMap<String, OsString>,
+) -> Result<Option<(Target, Handed)>, String> {
+    if !env.keys().any(|k| k.starts_with(TOKEN_PREFIX)) {
         return Ok(None);
     }
-    let t = match providers::find_handed(definitions(std::env::var(PROVIDERS_VAR).ok())?, name) {
+    // A value that is not Unicode reads as unset, as `std::env::var` has it.
+    let get = |k: &str| env.get(k).and_then(|v| v.to_str()).map(String::from);
+    let t = match providers::find_handed(definitions(get(PROVIDERS_VAR))?, name) {
         Ok(t) => t,
-        Err(e) if std::env::var_os(var(name)).is_some() => return Err(e),
+        Err(e) if env.contains_key(&var(name)) => return Err(e),
         // Perhaps a provider of the db's, not handed.
         Err(_) => return Ok(None),
     };
     let names = t.service.iter().chain([&t.provider]);
     let Some((var, access)) = names
         .map(|n| var(n))
-        .find_map(|v| std::env::var(&v).ok().map(|a| (v, a)))
+        .find_map(|v| get(&v).map(|a| (v, a)))
     else {
         return Ok(None);
     };
@@ -259,6 +273,18 @@ mod tests {
             "SESAME_PROVIDERS: `fake`.`a`: not `{\"value\": …}` as `sesame provider show` prints it"
         );
         assert!(definitions(None).unwrap().is_empty());
+    }
+
+    /// A name no handed or built-in provider knows: an error when its own
+    /// token is handed, else the store's to find (another's token handed).
+    #[test]
+    fn an_unknown_name_is_refused_only_when_its_own_token_is_handed() {
+        let env = |k: &str| BTreeMap::from([(k.to_string(), OsString::from("t"))]);
+        let own = handed_in("nope", &env("SESAME_TOKEN_NOPE")).err();
+        assert_eq!(own, providers::find_handed(BTreeMap::new(), "nope").err());
+        assert!(own.is_some());
+        let other = handed_in("nope", &env("SESAME_TOKEN_OTHER")).unwrap();
+        assert!(other.is_none());
     }
 
     #[test]
