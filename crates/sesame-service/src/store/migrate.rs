@@ -219,29 +219,48 @@ mod tests {
     }
 
     /// A write 1Password refuses (its rate limit) stops the copy, saying how
-    /// far it got and to run it again, and keeps sesame.db where it is.
+    /// far it got and to run it again, and keeps sesame.db where it is: the
+    /// provider fields' write, and a login's.
     #[test]
     fn a_refused_write_stops_and_keeps_sesame_db() {
-        let root = std::env::temp_dir().join(format!("sesame-migrate-stop-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let (op, dir) = (root.join("1password"), root.join("config"));
-        std::fs::create_dir_all(&op).unwrap();
-        let path = dir.join("sesame.db");
-        let db = sqlite::Sqlite::open_at(path.clone()).unwrap();
-        let fields = serde_json::json!({"api_base": "https://x.example"});
-        let fields = fields.as_object().unwrap().clone();
-        db.save_provider_fields("x", &fields).unwrap();
-        drop(db);
+        let fields = |db: &sqlite::Sqlite| {
+            let f = serde_json::json!({"api_base": "https://x.example"});
+            db.save_provider_fields("x", f.as_object().unwrap())
+                .unwrap();
+        };
+        let login = |db: &sqlite::Sqlite| {
+            let t = crate::store::Token {
+                access_token: "a".into(),
+                refresh_token: None,
+                expires_at: None,
+                scope: None,
+                resource_id: None,
+                resource_name: None,
+                pasted: true,
+                account: None,
+            };
+            db.save_token("github", &t).unwrap();
+        };
+        let cases: [(&str, &dyn Fn(&sqlite::Sqlite)); 2] = [("fields", &fields), ("login", &login)];
+        for (what, fill) in cases {
+            let root = std::env::temp_dir()
+                .join(format!("sesame-migrate-stop-{what}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            let (op, dir) = (root.join("1password"), root.join("config"));
+            std::fs::create_dir_all(&op).unwrap();
+            let path = dir.join("sesame.db");
+            fill(&sqlite::Sqlite::open_at(path.clone()).unwrap());
 
-        let vault = super::super::vault::on_stand_in(&op, dir, Some("over-budget"));
-        let e = migrate_at(&vault, &path).unwrap_err();
-        assert!(
-            e.contains("Stopped after copying 0 item(s); sesame.db is kept")
-                && e.contains("`sesame store migrate` again"),
-            "{e}"
-        );
-        assert!(path.exists());
-        let _ = std::fs::remove_dir_all(&root);
+            let vault = super::super::vault::on_stand_in(&op, dir, Some("over-budget"));
+            let e = migrate_at(&vault, &path).unwrap_err();
+            assert!(
+                e.contains("Stopped after copying 0 item(s); sesame.db is kept")
+                    && e.contains("`sesame store migrate` again"),
+                "{what}: {e}"
+            );
+            assert!(path.exists(), "{what}");
+            let _ = std::fs::remove_dir_all(&root);
+        }
     }
 
     #[test]
