@@ -260,6 +260,18 @@
       "test": "sesame-service::providers::fields::tests::quoting",
       "hash": "3b3105ac86b0100f",
       "reason": "It asserts quote's exact output for plain, blank, quoted and empty words; the guide test runs quote only in passing and asserts none of these outputs, and folding them into a guide draft would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::refresh::tests::fresh_token_is_used_without_the_endpoint_unless_refused",
+      "hash": "f460645ff2910389",
+      "reason": "It checks a fresh token used without the endpoint and Refresh::Now refreshing anyway; errors_name_the_next_command checks the errors with no token or no refresh token. The setups conflict: a stored fresh token vs. an empty store, and the token's state is what each checks."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::refresh::tests::stale_token_is_refreshed_and_stored",
+      "hash": "171e35d36a03ec54",
+      "reason": "It checks a stale token's failed refresh stores nothing and a refresh gets the stored refresh token and stores the new one; the fresh-token test asserts neither. The setups conflict: a stale token (expiring in 30 s) vs. a fresh one, the freshness being what each decides."
     }
   ],
   "kept_files": [
