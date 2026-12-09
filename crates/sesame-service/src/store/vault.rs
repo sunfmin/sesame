@@ -623,12 +623,19 @@ fn accept_test_sa() {
     TOKEN.call_once(|| unsafe { std::env::set_var(stand_in::TOKEN_VAR, TEST_SA) });
 }
 
-/// Vault `v` on the stand-in 1Password kept in `op`, its Copy in `dir`.
+/// Vault `v` on the stand-in 1Password kept in `op`, its Copy in `dir`,
+/// answering with `fault` (`stand_in::Stand::with_fault`) when one is given.
 #[cfg(test)]
-pub(super) fn on_stand_in(op: &Path, dir: PathBuf) -> Vault {
+pub(super) fn on_stand_in(op: &Path, dir: PathBuf, fault: Option<&'static str>) -> Vault {
     accept_test_sa();
     let at = op.to_path_buf();
-    let core = Box::new(move || Backend::Stand(stand_in::Stand::on(at.clone(), "v")));
+    let core = Box::new(move || {
+        let stand = stand_in::Stand::on(at.clone(), "v");
+        Backend::Stand(match fault {
+            Some(f) => stand.with_fault(f),
+            None => stand,
+        })
+    });
     Vault::new("v".into(), TEST_SA.into(), dir, core)
 }
 
@@ -758,7 +765,7 @@ mod tests {
 
         fn in_dir(op: &OnePassword, dir: PathBuf) -> Machine {
             Machine {
-                vault: on_stand_in(&op.0, dir.clone()),
+                vault: on_stand_in(&op.0, dir.clone(), None),
                 dir,
                 op: op.0.clone(),
             }
@@ -772,18 +779,8 @@ mod tests {
         /// The next process on this machine, 1Password answering it with
         /// `fault` (`stand_in::Stand::with_fault`).
         fn again_with(&self, fault: Option<&'static str>) -> Machine {
-            let core = {
-                let at = self.op.clone();
-                Box::new(move || {
-                    let stand = Stand::on(at.clone(), "v");
-                    Backend::Stand(match fault {
-                        Some(f) => stand.with_fault(f),
-                        None => stand,
-                    })
-                })
-            };
             Machine {
-                vault: Vault::new("v".into(), SA.into(), self.dir.clone(), core),
+                vault: on_stand_in(&self.op, self.dir.clone(), fault),
                 dir: self.dir.clone(),
                 op: self.op.clone(),
             }

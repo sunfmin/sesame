@@ -194,7 +194,7 @@ mod tests {
         let (op, dir) = (root.join("1password"), root.join("config"));
         std::fs::create_dir_all(&op).unwrap();
         std::fs::create_dir_all(&dir).unwrap();
-        let vault = super::super::vault::on_stand_in(&op, dir.clone());
+        let vault = super::super::vault::on_stand_in(&op, dir.clone(), None);
         let listing = |d: &Path| {
             let mut names: Vec<_> = std::fs::read_dir(d)
                 .unwrap()
@@ -215,6 +215,32 @@ mod tests {
         );
         assert_eq!(listing(&dir), before_dir);
         assert_eq!(listing(&op), before_op, "1Password was called");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A write 1Password refuses (its rate limit) stops the copy, saying how
+    /// far it got and to run it again, and keeps sesame.db where it is.
+    #[test]
+    fn a_refused_write_stops_and_keeps_sesame_db() {
+        let root = std::env::temp_dir().join(format!("sesame-migrate-stop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (op, dir) = (root.join("1password"), root.join("config"));
+        std::fs::create_dir_all(&op).unwrap();
+        let path = dir.join("sesame.db");
+        let db = sqlite::Sqlite::open_at(path.clone()).unwrap();
+        let fields = serde_json::json!({"api_base": "https://x.example"});
+        let fields = fields.as_object().unwrap().clone();
+        db.save_provider_fields("x", &fields).unwrap();
+        drop(db);
+
+        let vault = super::super::vault::on_stand_in(&op, dir, Some("over-budget"));
+        let e = migrate_at(&vault, &path).unwrap_err();
+        assert!(
+            e.contains("Stopped after copying 0 item(s); sesame.db is kept")
+                && e.contains("`sesame store migrate` again"),
+            "{e}"
+        );
+        assert!(path.exists());
         let _ = std::fs::remove_dir_all(&root);
     }
 

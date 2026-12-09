@@ -132,10 +132,7 @@ fn handed_in(
         Err(_) => return Ok(None),
     };
     let names = t.service.iter().chain([&t.provider]);
-    let Some((var, access)) = names
-        .map(|n| var(n))
-        .find_map(|v| get(&v).map(|a| (v, a)))
-    else {
+    let Some((var, access)) = names.map(|n| var(n)).find_map(|v| get(&v).map(|a| (v, a))) else {
         return Ok(None);
     };
     let access_token = access.trim().to_string();
