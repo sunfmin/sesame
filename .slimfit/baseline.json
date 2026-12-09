@@ -248,6 +248,18 @@
       "test": "sesame::e2e::a_refreshed_token_is_written_at_once_or_waits",
       "hash": "e3eb06a98e7c2c03",
       "reason": "Its assertions (a refreshed token written at once; over-budget writes waiting in the Copy and pushed after opcore's retry wait; put-refused writes dropped) have no counterpart in a_refused_token_syncs_once_and_retries_with_the_vaults, which checks one sync and a retry with another machine's token. The setups conflict: a provider that rotates its refresh token on one machine vs. a provider honouring only the newest token across two machines."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::fields::tests::flag_values_undo_parse",
+      "hash": "7025b1e93fb87497",
+      "reason": "It checks that every field kind's flag_values round-trips through parse; the e2e export test runs 6% of its lines in passing and asserts no kind's round trip, and its setup (a spawned binary over a database) cannot hold a table over every kind."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::fields::tests::quoting",
+      "hash": "3b3105ac86b0100f",
+      "reason": "It asserts quote's exact output for plain, blank, quoted and empty words; the guide test runs quote only in passing and asserts none of these outputs, and folding them into a guide draft would hide which behaviour failed."
     }
   ],
   "kept_files": [
