@@ -447,6 +447,15 @@
       "function": "Backend::core",
       "hash": "2849c23040a62b0a",
       "reason": "Backend::core's Wasm arm builds 1Password's real WASM Core on the first sign-in: the production path, reached only by signing in to real 1Password as a service account over the network. Every test signs in on the stand-in Core (stand_in::DIR_VAR), the module's seam, so a fast test could only construct the Wasm Core, not assert what it decides (a lazily made Core that then talks to 1Password)."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/lib.rs",
+      "start": 194,
+      "end": 196,
+      "function": "secret",
+      "hash": "422421146ccfea83",
+      "reason": "The else branch reads a hidden secret from the terminal through rpassword, which opens /dev/tty: a fast test has no terminal to type into, so it could only run the lines, not assert what they decide. The --secret-stdin/--token-stdin branch beside it is tested."
     }
   ],
   "kept_levels": [
