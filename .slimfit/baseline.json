@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 5594,
-      "test_lines": 5730,
-      "tests": 112,
+      "prod_lines": 5599,
+      "test_lines": 5847,
+      "tests": 113,
       "failures": 0,
       "test_seconds": 3.081,
-      "covered_lines": 3739,
-      "uncovered_lines": 96
+      "covered_lines": 3749,
+      "uncovered_lines": 91
     }
   },
   "loosened": [],
@@ -239,9 +239,42 @@
     },
     {
       "suite": "rust",
-      "test": "sesame::help::tests::provider_add_and_set_list_every_field",
-      "hash": "4f0342c89f14e947",
-      "reason": "It asserts provider add and set list each row of the field table with its help and type; the other help tests check the manual's links and words, and the e2e help test reads no field."
+      "test": "sesame::e2e::a_refreshed_token_is_written_at_once_or_waits",
+      "hash": "e3eb06a98e7c2c03",
+      "reason": "Its assertions (a refreshed token written at once; over-budget writes waiting in the Copy and pushed after opcore's retry wait; put-refused writes dropped) have no counterpart in a_refused_token_syncs_once_and_retries_with_the_vaults, which checks one sync and a retry with another machine's token. The setups conflict: a provider that rotates its refresh token on one machine vs. a provider honouring only the newest token across two machines."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::fields::tests::flag_values_undo_parse",
+      "hash": "7025b1e93fb87497",
+      "reason": "It checks that every field kind's flag_values round-trips through parse; the e2e export test runs 6% of its lines in passing and asserts no kind's round trip, and its setup (a spawned binary over a database) cannot hold a table over every kind."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::fields::tests::quoting",
+      "hash": "3b3105ac86b0100f",
+      "reason": "It asserts quote's exact output for plain, blank, quoted and empty words; the guide test runs quote only in passing and asserts none of these outputs, and folding them into a guide draft would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::refresh::tests::fresh_token_is_used_without_the_endpoint_unless_refused",
+      "hash": "f460645ff2910389",
+      "reason": "It checks a fresh token used without the endpoint and Refresh::Now refreshing anyway; errors_name_the_next_command checks the errors with no token or no refresh token. The setups conflict: a stored fresh token vs. an empty store, and the token's state is what each checks."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::refresh::tests::stale_token_is_refreshed_and_stored",
+      "hash": "171e35d36a03ec54",
+      "reason": "It checks a stale token's failed refresh stores nothing and a refresh gets the stored refresh token and stores the new one; the fresh-token test asserts neither. The setups conflict: a stale token (expiring in 30 s) vs. a fresh one, the freshness being what each decides."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::release::any_other_red_run_fails_the_cut_at_once_with_its_annotations",
+      "kind": "slow-test",
+      "hash": "4f9402cfdf0c4a55",
+      "seconds": 1.269,
+      "suite_seconds": 9.423,
+      "reason": "Its time is the real packaging/release.sh cut run four times, as processes, against faked gh, cargo and a bare origin: each case a different red outcome (one failed job, two jobs, cancelled, no jobs) with its annotations and no tag left. Fewer runs would test fewer outcomes; the fakes are already the cheapest seam."
     }
   ],
   "kept_files": [
@@ -447,6 +480,15 @@
       "function": "Backend::core",
       "hash": "2849c23040a62b0a",
       "reason": "Backend::core's Wasm arm builds 1Password's real WASM Core on the first sign-in: the production path, reached only by signing in to real 1Password as a service account over the network. Every test signs in on the stand-in Core (stand_in::DIR_VAR), the module's seam, so a fast test could only construct the Wasm Core, not assert what it decides (a lazily made Core that then talks to 1Password)."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/lib.rs",
+      "start": 194,
+      "end": 196,
+      "function": "secret",
+      "hash": "422421146ccfea83",
+      "reason": "The else branch reads a hidden secret from the terminal through rpassword, which opens /dev/tty: a fast test has no terminal to type into, so it could only run the lines, not assert what they decide. The --secret-stdin/--token-stdin branch beside it is tested."
     }
   ],
   "kept_levels": [
@@ -459,8 +501,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 96,
-      "test_seconds": 6.93
+      "uncovered_lines": 91,
+      "test_seconds": 9.612
     }
   }
 }

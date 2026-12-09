@@ -1,0 +1,50 @@
+{
+  "tree": "b4fa64f8f76339469e15662b4872980b57b16cd2+d1fba762150c532c",
+  "picker": "codex:01a25b84-f7ad-7872-bf16-e183e586286e:default",
+  "author": "claude-code:6afc6890-c793-57fe-8b1e-2dedc6e5c4bc:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/sesame-service/src/providers/fields.rs:710:9: replace <impl clap::FromArgMatches for FieldFlags>::update_from_arg_matches -> Result<(), clap::Error> with Ok(())",
+        "why": "The merged test checks argument registration and parsing, so it may miss an update that succeeds without applying the parsed values.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/oauth.rs:36:5: replace no_client -> String with String::new()",
+        "why": "The no-client case derives its expected diagnostic from the same helper, so an empty setup message would still satisfy that assertion.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/source.rs:112:5: replace handed -> Result<Option<(Target, Handed)>, String> with Ok(None)",
+        "why": "The new test calls handed_in directly, so it can pass even if the production entry point ignores environment tokens and falls back to the store.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/providers/built_in.rs:20:5: replace params -> BTreeMap<String, String> with BTreeMap::new()",
+        "why": "The merged standing cases check client selection and next commands, which can stay correct while built-in providers lose their OAuth request parameters.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sesame-service/src/store/sqlite.rs:140:67: replace + with * in Sqlite::migrate",
+        "why": "The standing cases use fresh in-memory stores, and the refusal case checks that the database file remains, so neither directly checks the schema version used on reopen.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/sesame-service/src/providers/fields.rs:801: help_names_each_flags_value_and_type",
+      "crates/sesame-service/src/providers/fields.rs:817: the_update_command_takes_the_same_flags",
+      "crates/sesame-service/src/standing.rs:278: the_user_client_wins_over_the_built_in",
+      "crates/sesame-service/src/standing.rs:290: no_token_names_the_next_command",
+      "src/help.rs:64: the_manual_is_whole",
+      "src/help.rs:76: provider_add_and_set_list_every_field"
+    ]
+  },
+  "added_lines": 17
+}

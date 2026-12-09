@@ -656,11 +656,8 @@ pub fn quote(s: &str) -> String {
 /// A `--service` value as its name and the service's fields given.
 fn service_flag(spec: &str) -> Result<(String, Map<String, Value>), String> {
     let mut f = if spec.trim_start().starts_with('{') {
-        match serde_json::from_str(spec) {
-            Ok(Value::Object(m)) => m,
-            Ok(_) => return Err(format!("--service `{spec}` is not a JSON object")),
-            Err(e) => return Err(format!("--service `{spec}` is not JSON: {e}")),
-        }
+        serde_json::from_str(spec)
+            .map_err(|e| format!("--service `{spec}` is not a JSON object: {e}"))?
     } else {
         let mut m = Map::new();
         let mut scopes = Vec::new();
@@ -797,8 +794,10 @@ mod tests {
         }
     }
 
+    /// Help names each flag's value and type, and `update` takes the same
+    /// flags as `add`.
     #[test]
-    fn help_names_each_flags_value_and_type() {
+    fn help_names_each_flags_value_and_type_and_update_takes_the_same_flags() {
         let mut cmd = FieldFlags::augment_args(clap::Command::new("t"));
         let help = cmd.render_help().to_string();
         let line = |flag: &str| {
@@ -811,20 +810,15 @@ mod tests {
         assert!(port.contains("--redirect-port <PORT>"), "{port}");
         assert!(port.contains("[port 1-65535]"), "{port}");
         assert!(line("--scope <TEXT>").contains("[text, not blank; repeatable]"));
-    }
 
-    #[test]
-    fn the_update_command_takes_the_same_flags() {
-        let ids = |cmd: clap::Command| -> Vec<String> {
+        let ids = |cmd: &clap::Command| -> Vec<String> {
             cmd.get_arguments()
                 .map(|a| a.get_id().to_string())
                 .collect()
         };
         let update = FieldFlags::augment_args_for_update(clap::Command::new("t"));
-        assert_eq!(
-            ids(update),
-            ids(FieldFlags::augment_args(clap::Command::new("t")))
-        );
+        let add = FieldFlags::augment_args(clap::Command::new("t"));
+        assert_eq!(ids(&update), ids(&add), "update's flags");
         let m = FieldFlags::augment_args_for_update(clap::Command::new("t").no_binary_name(true))
             .try_get_matches_from(["--drop-service", "x"])
             .unwrap();

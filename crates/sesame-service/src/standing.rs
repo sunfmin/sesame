@@ -190,6 +190,8 @@ mod tests {
         Nothing,
         BuiltIn,
         User,
+        /// A user client and the built-in one.
+        Both,
     }
 
     #[test]
@@ -229,6 +231,8 @@ mod tests {
                 [svc("ab", false, true), svc("c", false, true), svc("none", false, true)]),
             ("user client, no token", Has::User, None, State::NotLoggedIn, "not logged in", login, Some(ClientSource::User),
                 [svc("ab", false, true), svc("c", false, true), svc("none", false, true)]),
+            ("the user client wins over the built-in", Has::Both, None, State::NotLoggedIn, "not logged in", login, Some(ClientSource::User),
+                [svc("ab", false, true), svc("c", false, true), svc("none", false, true)]),
             ("logged in, no who", Has::User, Some(token(Some("a b c"))), logged_in(""), "logged in", None, Some(ClientSource::User),
                 [svc("ab", true, false), svc("c", true, false), svc("none", true, false)]),
             ("logged in, site and account", Has::BuiltIn, Some(named), logged_in(" (site, octo)"), "logged in (site, octo)", None, Some(ClientSource::BuiltIn),
@@ -240,24 +244,27 @@ mod tests {
             ("some scopes of a service", Has::User, Some(token(Some("a c"))), logged_in(""), "logged in", None, Some(ClientSource::User),
                 [svc("ab", false, true), svc("c", true, false), svc("none", true, false)]),
         ];
+        let mine = Client {
+            client_id: "mine".into(),
+            client_secret: None,
+        };
         for (what, has, t, state, label, next, source, services) in cases {
             let store = Store::in_memory().unwrap();
-            if let Has::User = has {
-                let c = Client {
-                    client_id: "mine".into(),
-                    client_secret: None,
-                };
-                store.save_client("p", &c).unwrap();
+            if let Has::User | Has::Both = has {
+                store.save_client("p", &mine).unwrap();
             }
             if let Some(t) = &t {
                 store.save_token("p", t).unwrap();
             }
-            let p = provider(matches!(has, Has::BuiltIn));
+            let p = provider(matches!(has, Has::BuiltIn | Has::Both));
             let s = standing(&store, "p", &p).unwrap();
             assert_eq!(s.state, state, "{what}");
             assert_eq!(s.state.label(), label, "{what}");
             assert_eq!(s.next().as_deref(), next, "{what}");
             assert_eq!(s.source(), source, "{what}");
+            if source == Some(ClientSource::User) {
+                assert_eq!(s.client.as_ref().map(|(c, _)| c), Some(&mine), "{what}");
+            }
             assert_eq!(s.services, services, "{what}");
             let labels: Vec<_> = s.services.iter().map(ServiceStanding::label).collect();
             let want: Vec<_> = services
@@ -271,27 +278,14 @@ mod tests {
                 })
                 .collect();
             assert_eq!(labels, want, "{what}");
+            // With no token, a command that needs one names the next command.
+            if t.is_none() {
+                let want = match next {
+                    Some("sesame setup p") => oauth::no_client("p"),
+                    _ => "not logged in to `p`; run `sesame login p`".into(),
+                };
+                assert_eq!(no_token(&store, "p", &p).unwrap(), want, "{what}");
+            }
         }
-    }
-
-    #[test]
-    fn the_user_client_wins_over_the_built_in() {
-        let store = Store::in_memory().unwrap();
-        let c = Client {
-            client_id: "mine".into(),
-            client_secret: None,
-        };
-        store.save_client("p", &c).unwrap();
-        let s = standing(&store, "p", &provider(true)).unwrap();
-        assert_eq!(s.client, Some((c, ClientSource::User)));
-    }
-
-    #[test]
-    fn no_token_names_the_next_command() {
-        let store = Store::in_memory().unwrap();
-        let err = no_token(&store, "p", &provider(false)).unwrap();
-        assert_eq!(err, oauth::no_client("p"));
-        let err = no_token(&store, "p", &provider(true)).unwrap();
-        assert_eq!(err, "not logged in to `p`; run `sesame login p`");
     }
 }

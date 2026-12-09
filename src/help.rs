@@ -59,23 +59,19 @@ mod tests {
     use super::*;
     use sesame_service::FIELDS;
 
-    /// Every part holds, and none names what its reader cannot open.
+    /// Every part holds, and none names what its reader cannot open. The
+    /// field table is the one home of each field's help: `provider add` and
+    /// `set` list every field of it, flag and type.
     #[test]
-    fn the_manual_is_whole() {
+    fn the_manual_is_whole_and_lists_every_field() {
         let manual = manual();
         agent_help::check(&manual).unwrap();
         let all = manual.manual().unwrap();
         for word in ["{const:", "ADR", "docs/", "src/"] {
             assert!(!all.contains(word), "the manual holds {word:?}");
         }
-    }
-
-    /// The field table is the one home of each field's help: `provider add`
-    /// and `set` list every field of it, flag and type.
-    #[test]
-    fn provider_add_and_set_list_every_field() {
         for command in ["add", "set"] {
-            let help = manual().command_help(&["provider", command]).unwrap();
+            let help = manual.command_help(&["provider", command]).unwrap();
             for f in FIELDS {
                 let line = help
                     .lines()
