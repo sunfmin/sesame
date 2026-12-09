@@ -242,6 +242,12 @@
       "test": "sesame::help::tests::provider_add_and_set_list_every_field",
       "hash": "4f0342c89f14e947",
       "reason": "It asserts provider add and set list each row of the field table with its help and type; the other help tests check the manual's links and words, and the e2e help test reads no field."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::e2e::a_refreshed_token_is_written_at_once_or_waits",
+      "hash": "e3eb06a98e7c2c03",
+      "reason": "Its assertions (a refreshed token written at once; over-budget writes waiting in the Copy and pushed after opcore's retry wait; put-refused writes dropped) have no counterpart in a_refused_token_syncs_once_and_retries_with_the_vaults, which checks one sync and a retry with another machine's token. The setups conflict: a provider that rotates its refresh token on one machine vs. a provider honouring only the newest token across two machines."
     }
   ],
   "kept_files": [
