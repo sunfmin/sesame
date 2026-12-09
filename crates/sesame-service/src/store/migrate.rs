@@ -241,7 +241,9 @@ mod tests {
             };
             db.save_token("github", &t).unwrap();
         };
-        let cases: [(&str, &dyn Fn(&sqlite::Sqlite)); 2] = [("fields", &fields), ("login", &login)];
+        // What the case is, and what it puts in sesame.db.
+        type Case<'a> = (&'a str, &'a dyn Fn(&sqlite::Sqlite));
+        let cases: [Case; 2] = [("fields", &fields), ("login", &login)];
         for (what, fill) in cases {
             let root = std::env::temp_dir()
                 .join(format!("sesame-migrate-stop-{what}-{}", std::process::id()));

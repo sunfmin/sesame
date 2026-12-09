@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 5594,
-      "test_lines": 5730,
-      "tests": 112,
+      "prod_lines": 5599,
+      "test_lines": 5847,
+      "tests": 113,
       "failures": 0,
       "test_seconds": 3.081,
-      "covered_lines": 3739,
-      "uncovered_lines": 96
+      "covered_lines": 3749,
+      "uncovered_lines": 91
     }
   },
   "loosened": [],
@@ -236,12 +236,6 @@
       "test": "sesame-service::refresh::tests::errors_name_the_next_command",
       "hash": "696e9e32f145403c",
       "reason": "Its assertions (not logged in names login, no client names setup, an expired token without a refresh token says so) need no token or one that cannot be refreshed, which conflicts with the refresh tests' stored token."
-    },
-    {
-      "suite": "rust",
-      "test": "sesame::help::tests::provider_add_and_set_list_every_field",
-      "hash": "4f0342c89f14e947",
-      "reason": "It asserts provider add and set list each row of the field table with its help and type; the other help tests check the manual's links and words, and the e2e help test reads no field."
     },
     {
       "suite": "rust",
@@ -507,8 +501,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 96,
-      "test_seconds": 6.93
+      "uncovered_lines": 91,
+      "test_seconds": 9.612
     }
   }
 }
