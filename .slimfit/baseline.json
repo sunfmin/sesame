@@ -489,6 +489,15 @@
       "function": "secret",
       "hash": "422421146ccfea83",
       "reason": "The else branch reads a hidden secret from the terminal through rpassword, which opens /dev/tty: a fast test has no terminal to type into, so it could only run the lines, not assert what they decide. The --secret-stdin/--token-stdin branch beside it is tested."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sesame-service/src/store/vault.rs",
+      "start": 84,
+      "end": 85,
+      "function": "Backend::from_env",
+      "hash": "48cd8893c6ecace3",
+      "reason": "Backend::from_env picks the stand-in only from SESAME_STAND_IN_DIR in a debug build: the hook the e2e tests' spawned binary takes, which coverage does not record. A unit test would have to set that process-wide variable under the parallel unit tests (unsafe in edition 2024) and could only run it."
     }
   ],
   "kept_levels": [
