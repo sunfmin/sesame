@@ -293,6 +293,12 @@
       "test": "sesame-service::source::tests::a_refused_token_without_a_refresh_token_is_retried_with_the_stores_or_names_the_login",
       "hash": "be6d272872819fc7",
       "reason": "Checks the refused-token branch without a refresh token; providers::user_fields_override_only_themselves checks field overrides of a built-in. The overlap is the providers code both load; no assertion maps and the setups share nothing."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::help::tests::the_manual_is_whole_and_lists_every_field",
+      "hash": "fdc1f0fa9ff68f6d",
+      "reason": "Checks the manual in process: agent_help::check passes, no internal words (ADR, src/, docs/, {const:) leak, and every provider field's flag line in provider add/set. connect::help_answers_the_index_a_topic_or_all spawns the binary and checks help's routing (index, topic, all, unknown topic). No assertion maps; one is in process, the other a spawned binary."
     }
   ],
   "kept_files": [
