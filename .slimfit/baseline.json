@@ -311,6 +311,18 @@
       "test": "sesame-service::providers::tests::user_fields_override_only_themselves",
       "hash": "4231a9d31098ffe9",
       "reason": "Checks a user's fields override only themselves on a built-in (scopes, a service changed, one dropped, the rest kept); wire::error_fields_fail_only_when_not_empty checks API error detection. The overlap is the built-in definitions both load; no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::a_403_for_a_missing_scope",
+      "hash": "365f35da529af5fb",
+      "reason": "Checks lacks_scope on each way a provider says a scope is missing (the Bearer header, Google's two bodies) and a plain 403 that is not; e2e::services_share_one_token, a spawned binary, shares 2% of its lines and asserts none of these cases."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::wire::tests::api_urls_go_only_to_the_hosts",
+      "hash": "33dd584685243ae3",
+      "reason": "Checks api_url and allows_host: relative and absolute paths, another GitHub host, a foreign host refused, and Google's suffix match against a lookalike; e2e::handed_token_without_db, a spawned binary, shares 1% of its lines and asserts none of these cases."
     }
   ],
   "kept_files": [
