@@ -299,6 +299,18 @@
       "test": "sesame::help::tests::the_manual_is_whole_and_lists_every_field",
       "hash": "fdc1f0fa9ff68f6d",
       "reason": "Checks the manual in process: agent_help::check passes, no internal words (ADR, src/, docs/, {const:) leak, and every provider field's flag line in provider add/set. connect::help_answers_the_index_a_topic_or_all spawns the binary and checks help's routing (index, topic, all, unknown topic). No assertion maps; one is in process, the other a spawned binary."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::tests::built_ins_are_valid_and_their_ports_distinct",
+      "hash": "3d79f69a07445839",
+      "reason": "Checks every built-in is listed, valid, ships a public client only for GitHub, and has a distinct redirect port; source::an_unknown_name_is_refused_only_when_its_own_token_is_handed checks handed-token refusal. The overlap is the built-in definitions both load; no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::providers::tests::user_fields_override_only_themselves",
+      "hash": "4231a9d31098ffe9",
+      "reason": "Checks a user's fields override only themselves on a built-in (scopes, a service changed, one dropped, the rest kept); wire::error_fields_fail_only_when_not_empty checks API error detection. The overlap is the built-in definitions both load; no assertion maps."
     }
   ],
   "kept_files": [
