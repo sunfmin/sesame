@@ -275,6 +275,24 @@
       "seconds": 1.269,
       "suite_seconds": 9.423,
       "reason": "Its time is the real packaging/release.sh cut run four times, as processes, against faked gh, cargo and a bare origin: each case a different red outcome (one failed job, two jobs, cancelled, no jobs) with its annotations and no tag left. Fewer runs would test fewer outcomes; the fakes are already the cheapest seam."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::source::tests::a_refused_stored_token_is_refreshed_once",
+      "hash": "61135128b6c02200",
+      "reason": "Checks the refused-token branch with a refresh token (refresh runs once, its error passes through); the other checks the branch without one (retry with the store's newer token, or name the login). No assertion maps, and the setups differ (a stored token with and without a refresh token), so a merge pays no setup once and would hide which branch failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::source::tests::an_unknown_name_is_refused_only_when_its_own_token_is_handed",
+      "hash": "b4b3e185166091f1",
+      "reason": "Checks handed_in's refusal of an unknown name only when its own SESAME_TOKEN_ is set; providers::user_fields_override_only_themselves checks field overrides of a built-in. The overlap is the providers code both load; no assertion maps and the setups share nothing."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::source::tests::a_refused_token_without_a_refresh_token_is_retried_with_the_stores_or_names_the_login",
+      "hash": "be6d272872819fc7",
+      "reason": "Checks the refused-token branch without a refresh token; providers::user_fields_override_only_themselves checks field overrides of a built-in. The overlap is the providers code both load; no assertion maps and the setups share nothing."
     }
   ],
   "kept_files": [
