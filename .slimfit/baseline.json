@@ -519,10 +519,10 @@
     {
       "suite": "rust",
       "file": "crates/sesame-service/src/store/migrate.rs",
-      "prod_lines": 156,
-      "commits_90d": 1,
-      "commits_total": 1,
-      "reason": "Already deep: one call, migrate(), hides the sync and lock, what counts as the same or a conflict per provider, one write per item so a cut run goes on, and the rename of sesame.db. migrate_at and date are its internal seams for tests; the conflict and resume rules are tested through the command. Separating the decision from its writes would need a plan type only this one-time command reads, and each write's progress line and stop count belong beside it."
+      "prod_lines": 164,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Already deep: one function, migrate(), hides the vault sync, the per-item conflict check, the resumable one-write-per-login copy and the rename of sesame.db. The churn is features and tests (the vault store's arrival, its write budget), not a leaking interface; nothing worth changing."
     }
   ],
   "kept_spans": [
