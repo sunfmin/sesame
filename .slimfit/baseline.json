@@ -323,6 +323,12 @@
       "test": "sesame-service::wire::tests::api_urls_go_only_to_the_hosts",
       "hash": "33dd584685243ae3",
       "reason": "Checks api_url and allows_host: relative and absolute paths, another GitHub host, a foreign host refused, and Google's suffix match against a lookalike; e2e::handed_token_without_db, a spawned binary, shares 1% of its lines and asserts none of these cases."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::standing::tests::standing_table",
+      "hash": "6cd631c187814cb8",
+      "reason": "Checks where a provider stands across every client/token case (state, label, next command, client source, each service's standing); refresh::errors_name_the_next_command checks refresh's errors. The overlap is the store and provider code both run; no assertion maps."
     }
   ],
   "kept_files": [
