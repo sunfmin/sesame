@@ -21,11 +21,14 @@ pub fn migrate() -> Result<String, String> {
              account that can read and write that vault (README, \"Keeping logins in 1Password\")"
         ));
     };
-    migrate_at(&vault, &sqlite::path())
+    migrate_at(&vault, &sqlite::path(), &mut |m| eprintln!("{m}"))
 }
 
+/// Where a run says what it copied and what conflicts, a line at a time.
+type Say<'a> = &'a mut dyn FnMut(String);
+
 /// `migrate`, copying the sesame.db at `path` into `vault`.
-fn migrate_at(vault: &Vault, path: &Path) -> Result<String, String> {
+fn migrate_at(vault: &Vault, path: &Path, say: Say) -> Result<String, String> {
     if !path.exists() {
         return Ok(format!(
             "There is no {}: nothing to copy into the 1Password vault `{}`.",
@@ -39,7 +42,7 @@ fn migrate_at(vault: &Vault, path: &Path) -> Result<String, String> {
         // a conflict another machine just made is still one.
         vault.locked(|| {
             vault.sync()?;
-            copy(&db, vault)
+            copy(&db, vault, say)
         })?
     };
     if !conflicts.is_empty() {
@@ -68,7 +71,7 @@ fn migrate_at(vault: &Vault, path: &Path) -> Result<String, String> {
 }
 
 /// Copies what the vault lacks; the conflicts, as `what (provider)`.
-fn copy(db: &sqlite::Sqlite, vault: &Vault) -> Result<Vec<String>, String> {
+fn copy(db: &sqlite::Sqlite, vault: &Vault, say: Say) -> Result<Vec<String>, String> {
     let mut conflicts = Vec::new();
     let stopped = |done: usize, e: String| {
         format!(
@@ -89,7 +92,9 @@ fn copy(db: &sqlite::Sqlite, vault: &Vault) -> Result<Vec<String>, String> {
             }
             Some(h) if *h == fields => {}
             Some(_) => {
-                eprintln!("Conflict: the vault holds other provider fields for `{provider}`.");
+                say(format!(
+                    "Conflict: the vault holds other provider fields for `{provider}`."
+                ));
                 conflicts.push(format!("the provider fields of `{provider}`"));
             }
         }
@@ -99,7 +104,10 @@ fn copy(db: &sqlite::Sqlite, vault: &Vault) -> Result<Vec<String>, String> {
             .save_many_provider_fields(&add)
             .map_err(|e| stopped(done, e))?;
         let names: Vec<&str> = add.keys().map(String::as_str).collect();
-        eprintln!("Copied the provider fields of {}.", names.join(", "));
+        say(format!(
+            "Copied the provider fields of {}.",
+            names.join(", ")
+        ));
         done += 1;
     }
 
@@ -119,7 +127,9 @@ fn copy(db: &sqlite::Sqlite, vault: &Vault) -> Result<Vec<String>, String> {
         }
         if !clash.is_empty() {
             let what = clash.join(" and ");
-            eprintln!("Conflict: the vault holds another {what} for `{provider}`.");
+            say(format!(
+                "Conflict: the vault holds another {what} for `{provider}`."
+            ));
             conflicts.push(format!("the {what} of `{provider}`"));
             continue;
         }
@@ -136,14 +146,14 @@ fn copy(db: &sqlite::Sqlite, vault: &Vault) -> Result<Vec<String>, String> {
             (Some(_), None) => "client",
             _ => "token",
         };
-        eprintln!("Copied the `{provider}` {what}.");
+        say(format!("Copied the `{provider}` {what}."));
         done += 1;
     }
     if done == 0 && conflicts.is_empty() {
-        eprintln!(
+        say(format!(
             "The vault `{}` already holds all of sesame.db.",
             vault.name()
-        );
+        ));
     }
     Ok(conflicts)
 }
@@ -207,7 +217,7 @@ mod tests {
 
         let path = dir.join("sesame.db");
         assert_eq!(
-            migrate_at(&vault, &path).unwrap(),
+            migrate_at(&vault, &path, &mut |_| {}).unwrap(),
             format!(
                 "There is no {}: nothing to copy into the 1Password vault `v`.",
                 path.display()
@@ -254,7 +264,7 @@ mod tests {
             fill(&sqlite::Sqlite::open_at(path.clone()).unwrap());
 
             let vault = super::super::vault::on_stand_in(&op, dir, Some("over-budget"));
-            let e = migrate_at(&vault, &path).unwrap_err();
+            let e = migrate_at(&vault, &path, &mut |_| {}).unwrap_err();
             assert!(
                 e.contains("Stopped after copying 0 item(s); sesame.db is kept")
                     && e.contains("`sesame store migrate` again"),
@@ -263,6 +273,87 @@ mod tests {
             assert!(path.exists(), "{what}");
             let _ = std::fs::remove_dir_all(&root);
         }
+    }
+
+    /// Provider fields the vault holds otherwise are a conflict: named,
+    /// left as the vault has them, and sesame.db kept.
+    #[test]
+    fn other_provider_fields_in_the_vault_are_a_conflict() {
+        let root =
+            std::env::temp_dir().join(format!("sesame-migrate-fields-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (op, dir) = (root.join("1password"), root.join("config"));
+        std::fs::create_dir_all(&op).unwrap();
+        let path = dir.join("sesame.db");
+        let fields = |base: &str| {
+            serde_json::json!({ "api_base": base })
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        sqlite::Sqlite::open_at(path.clone())
+            .unwrap()
+            .save_provider_fields("x", &fields("https://db.example"))
+            .unwrap();
+        let vault = super::super::vault::on_stand_in(&op, dir, None);
+        vault
+            .save_provider_fields("x", &fields("https://vault.example"))
+            .unwrap();
+
+        let e = migrate_at(&vault, &path, &mut |_| {}).unwrap_err();
+        assert!(e.contains("the provider fields of `x`"), "{e}");
+        assert_eq!(
+            vault.provider_fields().unwrap()["x"],
+            fields("https://vault.example")
+        );
+        assert!(path.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Each login copied is said as what it held: client and token, client,
+    /// or token; then sesame.db is moved aside.
+    #[test]
+    fn each_copied_login_is_named_by_what_it_held() {
+        let root = std::env::temp_dir().join(format!("sesame-migrate-said-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (op, dir) = (root.join("1password"), root.join("config"));
+        std::fs::create_dir_all(&op).unwrap();
+        let path = dir.join("sesame.db");
+        let client = crate::store::Client {
+            client_id: "id".into(),
+            client_secret: None,
+        };
+        let token = crate::store::Token {
+            access_token: "a".into(),
+            refresh_token: None,
+            expires_at: None,
+            scope: None,
+            resource_id: None,
+            resource_name: None,
+            pasted: true,
+            account: None,
+        };
+        {
+            let db = sqlite::Sqlite::open_at(path.clone()).unwrap();
+            db.save_client("both", &client).unwrap();
+            db.save_token("both", &token).unwrap();
+            db.save_client("cli", &client).unwrap();
+            db.save_token("tok", &token).unwrap();
+        }
+        let vault = super::super::vault::on_stand_in(&op, dir, None);
+
+        let mut said = Vec::new();
+        migrate_at(&vault, &path, &mut |m| said.push(m)).unwrap();
+        assert_eq!(
+            said,
+            [
+                "Copied the `both` client and token.",
+                "Copied the `cli` client.",
+                "Copied the `tok` token.",
+            ]
+        );
+        assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

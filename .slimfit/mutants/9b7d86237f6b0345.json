@@ -1,0 +1,16 @@
+{
+  "tree": "a52fc6ecd85fff7f6318efe8bf5936938c191beb+d1fba762150c532c",
+  "picker": "codex:01a26096-6411-75e3-8bd6-065c1cdeacf7:default",
+  "author": "claude-code:2ba88fd6-1db1-51d6-b52e-8c45197c2b56:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/sesame-service/src/store/migrate.rs:17:5: replace migrate -> Result<String, String> with Ok(String::new())",
+        "why": "The migration tests in the diff call migrate_at directly, so they would still pass if the public migrate entry point reported success without copying anything.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 18
+}

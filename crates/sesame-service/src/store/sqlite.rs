@@ -409,6 +409,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir.parent().unwrap());
     }
 
+    /// A directory that cannot be made (a file is in its way) is named in
+    /// the error.
+    #[test]
+    fn a_directory_that_cannot_be_made_is_named() {
+        let root = tmp("blocked");
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("file");
+        std::fs::write(&file, b"").unwrap();
+        let dir = file.join("sesame");
+        let e = Sqlite::open_at(dir.join("sesame.db"))
+            .err()
+            .expect("no directory under a file");
+        assert!(e.starts_with(&format!("{}: ", dir.display())), "{e}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn wider_existing_file_is_tightened() {
         let dir = tmp("wide");
