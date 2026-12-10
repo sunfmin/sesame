@@ -42,7 +42,7 @@ check = ["test services_share_one_token, a_403_for_a_missing_scope"]
 name = "built-in-client-device-flow-only"
 says = '''With a `device_url`, the built-in client signs in only through the device flow'''
 source = "README.md:115"
-check = ["test built_in_public_client, the_user_client_wins_over_the_built_in"]
+check = ["test built_in_public_client, standing_table"]
 
 [[promise]]
 name = "db-file-0600-dir-0700"
