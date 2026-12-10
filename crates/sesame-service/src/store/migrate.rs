@@ -265,6 +265,41 @@ mod tests {
         }
     }
 
+    /// Provider fields the vault holds otherwise are a conflict: named,
+    /// left as the vault has them, and sesame.db kept.
+    #[test]
+    fn other_provider_fields_in_the_vault_are_a_conflict() {
+        let root =
+            std::env::temp_dir().join(format!("sesame-migrate-fields-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (op, dir) = (root.join("1password"), root.join("config"));
+        std::fs::create_dir_all(&op).unwrap();
+        let path = dir.join("sesame.db");
+        let fields = |base: &str| {
+            serde_json::json!({ "api_base": base })
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        sqlite::Sqlite::open_at(path.clone())
+            .unwrap()
+            .save_provider_fields("x", &fields("https://db.example"))
+            .unwrap();
+        let vault = super::super::vault::on_stand_in(&op, dir, None);
+        vault
+            .save_provider_fields("x", &fields("https://vault.example"))
+            .unwrap();
+
+        let e = migrate_at(&vault, &path).unwrap_err();
+        assert!(e.contains("the provider fields of `x`"), "{e}");
+        assert_eq!(
+            vault.provider_fields().unwrap()["x"],
+            fields("https://vault.example")
+        );
+        assert!(path.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn date_of_unix_seconds() {
         assert_eq!(date(0), "1970-01-01");
