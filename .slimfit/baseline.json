@@ -329,6 +329,12 @@
       "test": "sesame-service::standing::tests::standing_table",
       "hash": "6cd631c187814cb8",
       "reason": "Checks where a provider stands across every client/token case (state, label, next command, client source, each service's standing); refresh::errors_name_the_next_command checks refresh's errors. The overlap is the store and provider code both run; no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::sqlite::tests::new_database_is_0600_in_a_0700_directory",
+      "hash": "6de053e72c5fc14d",
+      "reason": "Its 0700 directory and 0600 file modes map to no assertion of migrate's each_copied_login_is_named_by_what_it_held (nor any other test); that test is about migration and deletes the file, so folding sqlite's permission contract into it would hide which behaviour failed."
     }
   ],
   "kept_files": [
