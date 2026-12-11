@@ -329,6 +329,36 @@
       "test": "sesame-service::standing::tests::standing_table",
       "hash": "6cd631c187814cb8",
       "reason": "Checks where a provider stands across every client/token case (state, label, next command, client source, each service's standing); refresh::errors_name_the_next_command checks refresh's errors. The overlap is the store and provider code both run; no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::sqlite::tests::new_database_is_0600_in_a_0700_directory",
+      "hash": "6de053e72c5fc14d",
+      "reason": "Its 0700 directory and 0600 file modes map to no assertion of migrate's each_copied_login_is_named_by_what_it_held (nor any other test); that test is about migration and deletes the file, so folding sqlite's permission contract into it would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::oauth::tests::a_refused_refresh_asks_for_login_again",
+      "hash": "c13151a6abfac54f",
+      "reason": "It checks refresh()'s error on a refused refresh from a real endpoint (status, body, the login to run again); wire's refresh_goes_to_the_refresh_endpoint only builds requests and asserts nothing about a refusal, so no assertion maps and the setups (a local server vs pure request building) conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::api::tests::a_scope_no_service_adds_is_asked_for_by_name",
+      "hash": "019c3c04dc8e6b65",
+      "reason": "It asserts scope_hint's message when no service adds the scope; wire's a_refused_code_most_likely_expired asserts code_refused's messages, a different function on a different setup, so nothing maps and a merge would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::setup::tests::each_built_ins_steps",
+      "hash": "2e0f1d18dd7520c1",
+      "reason": "It asserts every built-in's setup steps (what they say and never say, placeholders, numbering); api's a_scope_no_service_adds_is_asked_for_by_name asserts only scope_hint's message, so nothing maps and a merge would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::guide::tests::guide_asks_about_every_field",
+      "hash": "3e05e8535077bea5",
+      "reason": "It asserts each field's question, every FIXED question and the guide's fixed instructions (discover, --source, never ask in chat, ...); connect's guide_lists_every_flag_and_help_points_to_it checks only flags via the built binary, so the questions map nowhere and the setups (in-process render vs spawned binary) conflict."
     }
   ],
   "kept_files": [
