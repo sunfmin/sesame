@@ -341,6 +341,12 @@
       "test": "sesame-service::oauth::tests::a_refused_refresh_asks_for_login_again",
       "hash": "c13151a6abfac54f",
       "reason": "It checks refresh()'s error on a refused refresh from a real endpoint (status, body, the login to run again); wire's refresh_goes_to_the_refresh_endpoint only builds requests and asserts nothing about a refusal, so no assertion maps and the setups (a local server vs pure request building) conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::api::tests::a_scope_no_service_adds_is_asked_for_by_name",
+      "hash": "019c3c04dc8e6b65",
+      "reason": "It asserts scope_hint's message when no service adds the scope; wire's a_refused_code_most_likely_expired asserts code_refused's messages, a different function on a different setup, so nothing maps and a merge would hide which behaviour failed."
     }
   ],
   "kept_files": [
