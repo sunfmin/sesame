@@ -335,6 +335,12 @@
       "test": "sesame-service::store::sqlite::tests::new_database_is_0600_in_a_0700_directory",
       "hash": "6de053e72c5fc14d",
       "reason": "Its 0700 directory and 0600 file modes map to no assertion of migrate's each_copied_login_is_named_by_what_it_held (nor any other test); that test is about migration and deletes the file, so folding sqlite's permission contract into it would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::oauth::tests::a_refused_refresh_asks_for_login_again",
+      "hash": "c13151a6abfac54f",
+      "reason": "It checks refresh()'s error on a refused refresh from a real endpoint (status, body, the login to run again); wire's refresh_goes_to_the_refresh_endpoint only builds requests and asserts nothing about a refusal, so no assertion maps and the setups (a local server vs pure request building) conflict."
     }
   ],
   "kept_files": [
