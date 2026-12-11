@@ -347,6 +347,12 @@
       "test": "sesame-service::api::tests::a_scope_no_service_adds_is_asked_for_by_name",
       "hash": "019c3c04dc8e6b65",
       "reason": "It asserts scope_hint's message when no service adds the scope; wire's a_refused_code_most_likely_expired asserts code_refused's messages, a different function on a different setup, so nothing maps and a merge would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::setup::tests::each_built_ins_steps",
+      "hash": "2e0f1d18dd7520c1",
+      "reason": "It asserts every built-in's setup steps (what they say and never say, placeholders, numbering); api's a_scope_no_service_adds_is_asked_for_by_name asserts only scope_hint's message, so nothing maps and a merge would hide which behaviour failed."
     }
   ],
   "kept_files": [
