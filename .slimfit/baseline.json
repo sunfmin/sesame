@@ -359,6 +359,12 @@
       "test": "sesame-service::guide::tests::guide_asks_about_every_field",
       "hash": "3e05e8535077bea5",
       "reason": "It asserts each field's question, every FIXED question and the guide's fixed instructions (discover, --source, never ask in chat, ...); connect's guide_lists_every_flag_and_help_points_to_it checks only flags via the built binary, so the questions map nowhere and the setups (in-process render vs spawned binary) conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::migrate::tests::date_of_unix_seconds",
+      "hash": "d7df4a93aeee78bf",
+      "reason": "Its assertions pin date()'s exact output for fixed seconds (epoch, the leap day 2000-02-29, 2026-11-20); each_copied_login_is_named_by_what_it_held runs date() on the clock's now and asserts no name, so none of them maps, and folding fixed dates into a migration over a sqlite file would hide which behaviour failed."
     }
   ],
   "kept_files": [
