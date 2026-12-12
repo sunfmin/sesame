@@ -365,6 +365,12 @@
       "test": "sesame-service::store::migrate::tests::date_of_unix_seconds",
       "hash": "d7df4a93aeee78bf",
       "reason": "Its assertions pin date()'s exact output for fixed seconds (epoch, the leap day 2000-02-29, 2026-11-20); each_copied_login_is_named_by_what_it_held runs date() on the clock's now and asserts no name, so none of them maps, and folding fixed dates into a migration over a sqlite file would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame-service::store::vault::item::tests::kept_reads_only_sesames_top_level_fields",
+      "hash": "7ea5b6ac08bef457",
+      "reason": "It asserts kept()'s map directly: a field with an empty section id counts as top level, a sectioned or non-provider field and an empty value are dropped, and fields() writes id = title with no section; a_write_is_pushed_at_once_keeping_other_peoples_fields only counts and contains the item's fields after a whole Machine write on the 1Password stand-in, so these do not map, and folding a pure unit check into that setup would hide which behaviour failed."
     }
   ],
   "kept_files": [
