@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Never ask for a client secret or a token in the chat.",
+  "source": "src/help/signing-in.md:13",
+  "why": "advice to the person or agent setting sesame up, not a behaviour a run could break"
+}

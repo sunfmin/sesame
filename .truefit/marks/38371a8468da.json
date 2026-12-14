@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// `sesame help <topic>` shows a topic, `sesame help all` the whole manual, every command and topic in full; without a topic it shows what `sesame --help` does.",
+  "source": "src/lib.rs:153",
+  "why": "describes what a flag, the help command or discover's draft does; 'only' and 'every' name its scope, not a guarantee"
+}
