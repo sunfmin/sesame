@@ -687,22 +687,41 @@ mod tests {
         dir
     }
 
-    /// The vault `v` on the stand-in Core, in a dir of its own.
+    /// The vault `v` on the stand-in Core, in a test's scratch dir: the
+    /// Core's store and every machine's config dir (`dir`) are in it, all
+    /// removed on drop, a failed test's included.
     struct OnePassword(PathBuf);
 
     impl OnePassword {
         fn new() -> OnePassword {
             accept_test_sa();
-            OnePassword(scratch_dir("1password"))
+            let op = OnePassword(scratch_dir("1password"));
+            std::fs::create_dir_all(op.store()).unwrap();
+            op
+        }
+
+        /// The stand-in Core's store.
+        fn store(&self) -> PathBuf {
+            self.0.join("core")
+        }
+
+        /// A new dir of this test's, `what` in its name, removed with it.
+        fn dir(&self, what: &str) -> PathBuf {
+            static N: AtomicUsize = AtomicUsize::new(0);
+            let dir = self
+                .0
+                .join(format!("{what}-{}", N.fetch_add(1, Ordering::SeqCst)));
+            std::fs::create_dir_all(&dir).unwrap();
+            dir
         }
 
         fn stand(&self) -> Stand {
-            Stand::on(self.0.clone(), "v")
+            Stand::on(self.store(), "v")
         }
 
         /// The Core methods called since the last `calls`.
         fn calls(&self) -> Vec<String> {
-            let log = self.0.join("calls.log");
+            let log = self.store().join("calls.log");
             let text = std::fs::read_to_string(&log).unwrap_or_default();
             let _ = std::fs::remove_file(&log);
             text.lines().map(String::from).collect()
@@ -760,14 +779,14 @@ mod tests {
 
     impl Machine {
         fn new(op: &OnePassword) -> Machine {
-            Machine::in_dir(op, scratch_dir("machine"))
+            Machine::in_dir(op, op.dir("machine"))
         }
 
         fn in_dir(op: &OnePassword, dir: PathBuf) -> Machine {
             Machine {
-                vault: on_stand_in(&op.0, dir.clone(), None),
+                vault: on_stand_in(&op.store(), dir.clone(), None),
                 dir,
-                op: op.0.clone(),
+                op: op.store(),
             }
         }
 
@@ -1110,7 +1129,7 @@ mod tests {
         let mut k = Kept::new();
         item::put_client(&mut k, &client("x-1"));
         op.add(note("sesame.x", item::fields(&k)));
-        let dir = scratch_dir("old-copy");
+        let dir = op.dir("old-copy");
         let fixture = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/fixtures/1password-copy-55d7766"
@@ -1148,7 +1167,7 @@ mod tests {
     #[test]
     fn an_old_copy_that_does_not_open_is_removed_with_no_call() {
         let op = OnePassword::new();
-        let dir = scratch_dir("old-other");
+        let dir = op.dir("old-other");
         let old = old_copy::path(&dir);
         std::fs::write(&old, b"sealed under another token").unwrap();
         let a = Machine::in_dir(&op, dir);
