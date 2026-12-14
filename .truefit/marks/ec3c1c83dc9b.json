@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// Parse without the manual when the line parses; `--help`, `-h` and a line /// clap refuses go through the manual, so every help answer and usage error /// is its text.",
+  "source": "src/lib.rs:350",
+  "why": "Rust code and an internal doc comment of src/lib.rs, a source here for its manual's doc comments; not the manual"
+}
