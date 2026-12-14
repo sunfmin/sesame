@@ -1,6 +1,6 @@
 ---
 name: sesame
-description: Sign in to SaaS APIs that have no CLI of their own (Google, GitHub, Jira, Slack, Notion, Figma, Linear, HubSpot, or one you add) and call their REST APIs with the stored token. Use when a task needs such an API, a token for curl, or connecting a platform sesame does not know yet.
+description: Use when a task needs a SaaS API that has no CLI of its own (Google, GitHub, Jira, Slack, Notion, Figma, Linear, HubSpot, or one you add), a token for curl, or connecting a platform sesame does not know yet; sesame signs in and calls its REST API with the stored token.
 ---
 
 # sesame

@@ -73,12 +73,7 @@ impl Cut {
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::create_dir_all(repo.join("packaging")).unwrap();
         std::fs::copy(SCRIPT, repo.join("packaging/release.sh")).unwrap();
-        std::fs::create_dir_all(repo.join("skills/sesame")).unwrap();
-        std::fs::write(
-            repo.join("skills/sesame/SKILL.md"),
-            "---\nname: sesame\n---\n",
-        )
-        .unwrap();
+        Cut::skill(&repo, "Use when a task needs a SaaS API");
         Cut::describe(&repo, env!("CARGO_PKG_DESCRIPTION"));
         script(
             &bin.join("cargo"),
@@ -158,6 +153,13 @@ impl Cut {
         Cut { dir, repo, origin }
     }
 
+    /// The repo's skill, its frontmatter's description `when`.
+    fn skill(repo: &Path, when: &str) {
+        std::fs::create_dir_all(repo.join("skills/sesame")).unwrap();
+        let skill = format!("---\nname: sesame\ndescription: {when}\n---\n\n# sesame\n");
+        std::fs::write(repo.join("skills/sesame/SKILL.md"), skill).unwrap();
+    }
+
     /// The repo's Cargo.toml, its [package] description `desc`.
     fn describe(repo: &Path, desc: &str) {
         let toml = format!(
@@ -227,6 +229,12 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
     assert!(!formula.contains("on_arm") && !formula.contains("depends_on arch"));
     assert!(
         formula.contains(&format!("  desc \"{}\"\n", env!("CARGO_PKG_DESCRIPTION"))),
+        "{formula}"
+    );
+    assert!(
+        formula.contains(
+            "class Sesame < Formula\n  # audience: agent\n  # agent-when: Use when a task needs a SaaS API\n  desc "
+        ),
         "{formula}"
     );
     assert_eq!(formula.matches("# audience: agent").count(), 1, "{formula}");
@@ -417,7 +425,10 @@ fn the_formula_is_marked_for_agents_only_where_the_repo_holds_a_skill() {
     let out = cut.run("completed success", &[]);
     assert!(out.status.success(), "{out:?}");
     let formula = std::fs::read_to_string(cut.repo.join("dist/sesame.rb")).unwrap();
-    assert!(!formula.contains("audience"), "{formula}");
+    assert!(
+        !formula.contains("audience") && !formula.contains("agent-when"),
+        "{formula}"
+    );
     std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 
@@ -461,6 +472,38 @@ fn a_build_refuses_a_desc_off_the_standard_before_it_builds() {
     assert!(
         !cut.dir.join("gh.calls").exists(),
         "a refused desc was dispatched"
+    );
+    assert_eq!(cut.tagged(), "");
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn a_build_refuses_a_skill_that_does_not_say_when_to_reach_for_sesame() {
+    let cut = Cut::new("when");
+    Cut::skill(
+        &cut.repo,
+        "Sign in to SaaS APIs. Use when a task needs one.",
+    );
+    for args in [
+        &["dry"][..],
+        &["build", "v1.2.3", "out"],
+        &["cut", "v1.2.3"],
+    ] {
+        let out = cut.release(args, "completed success", &[]);
+        assert!(!out.status.success(), "{args:?}: {out:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("skills/sesame/SKILL.md's description does not begin with `Use when`"),
+            "{args:?}: {stderr}"
+        );
+    }
+    assert!(
+        !cut.dir.join("gh.builds").exists(),
+        "a refused skill was built"
+    );
+    assert!(
+        !cut.dir.join("gh.calls").exists(),
+        "a refused skill was dispatched"
     );
     assert_eq!(cut.tagged(), "");
     std::fs::remove_dir_all(&cut.dir).unwrap();
