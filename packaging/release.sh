@@ -35,7 +35,9 @@
 # The formula's desc is Cargo.toml's [package] description, its one home. A
 # build refuses one that is empty, over 80 characters, starts with "sesame",
 # says "binary" or "parses a command", or ends with a period. The formula
-# carries `# audience: agent` exactly when the repo holds skills/sesame/SKILL.md.
+# carries `# audience: agent` and `# agent-when: <the skill's description>`
+# exactly when the repo holds skills/sesame/SKILL.md, the description's one
+# home; a build refuses a skill whose description does not begin `Use when`.
 #
 # DIST names another directory than dist/.
 set -eu
@@ -107,14 +109,45 @@ formula_desc() {
     }
 }
 
+# agent_lines: $audience, the formula's lines marking a tool made for agents
+# (none without skills/sesame/SKILL.md), or exit 1 when the skill's
+# description, on its line, quoted or not, or folded (`>` or `|`) over the
+# indented lines after it, does not begin `Use when`.
+agent_lines() {
+    audience=
+    skill=skills/sesame/SKILL.md
+    [ -f "$skill" ] || return 0
+    when=$(awk '
+        NR == 1 && $0 == "---" { front = 1; next }
+        front && $0 == "---" { exit }
+        front && folded && /^[ \t]/ { sub(/^[ \t]+/, ""); text = text (text == "" ? "" : " ") $0; next }
+        front && folded { exit }
+        front && /^description:/ {
+            v = $0; sub(/^description:[ \t]*/, "", v)
+            if (v ~ /^[>|][-+]?$/) { folded = 1; next }
+            if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+            text = v; exit
+        }
+        END { print text }
+    ' "$skill")
+    case "$when" in
+    "Use when"*) ;;
+    *)
+        echo "release: $skill's description does not begin with \`Use when\`, saying when an agent should reach for sesame: $when" >&2
+        exit 1
+        ;;
+    esac
+    audience="
+  # audience: agent
+  # agent-when: $when"
+}
+
 # build <release or empty> <outdir>: the universal binary and the formula in
 # <outdir>; answers (in $version) the version the binary says. An empty
 # release builds the development form.
 build() {
     formula_desc
-    audience=
-    [ ! -f skills/sesame/SKILL.md ] || audience='
-  # audience: agent'
+    agent_lines
     toolchain
     # build.rs takes a set SESAME_RELEASE, even an empty one, as the version.
     if [ -n "$1" ]; then export SESAME_RELEASE="$1"; else unset SESAME_RELEASE; fi
