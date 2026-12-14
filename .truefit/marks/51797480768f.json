@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Create a service account with read and write on that vault only (1Password's Developer > Service Accounts, or `op service-account create sesame --vault sesame:read_items,write_items`), and copy its token, shown once.",
+  "source": "src/help/1password-vault.md:6",
+  "why": "advice to the person or agent setting sesame up, not a behaviour a run could break"
+}

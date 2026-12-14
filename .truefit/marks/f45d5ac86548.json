@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// ## Rules to know first /// /// - Never ask for a client secret or a token in the chat: the person runs `sesame client` (or `sesame login --token`) in their own terminal, which prompts for it.",
+  "source": "src/lib.rs:27",
+  "why": "advice to the person or agent setting sesame up, not a behaviour a run could break"
+}

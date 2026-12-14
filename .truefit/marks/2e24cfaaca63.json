@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A token handed in the environment is printed as it is, never refreshed (see [handed tokens](help:handed-token)).",
+  "source": "src/lib.rs:134"
+}

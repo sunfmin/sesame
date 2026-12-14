@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "With `{const:VAULT_VAR}=<vault>` in the environment, sesame keeps everything `sesame.db` would hold (clients, tokens, your provider fields) in that 1Password vault instead, signed in as a service account whose token is `OP_SERVICE_ACCOUNT_TOKEN`. Every machine given the same two variables uses the same logins.",
+  "source": "src/help/1password-vault.md:1",
+  "why": "describes what the two variables share, the consequence of one vault; vault-never-falls-back-to-db and the vault tests keep the store's behaviour"
+}

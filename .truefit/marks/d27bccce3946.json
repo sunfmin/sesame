@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "fn json_is_indented_on_a_terminal_only() { let json = br#\"{\"me\":\"felix\"}\"#; assert_eq!(*printed(json, true), *b\"{\\n \\\"me\\\": \\\"felix\\\"\\n}\\n\"); assert_eq!(*printed(json, false), *json); assert_eq!(*printed(b\"not json\", true), *b\"not json\"); } }",
+  "source": "src/lib.rs:415",
+  "why": "Rust code and an internal doc comment of src/lib.rs, a source here for its manual's doc comments; not the manual"
+}

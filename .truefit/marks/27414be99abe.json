@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Without `--secret-stdin` or `--no-secret` it prompts for the client secret with hidden input: the person runs it, never the chat (see [signing in](help:signing-in)).",
+  "source": "src/lib.rs:77",
+  "why": "advice to the person or agent setting sesame up, not a behaviour a run could break"
+}

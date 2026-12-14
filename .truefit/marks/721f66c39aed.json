@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Give a machine both variables from a secrets manager's profile, never a shell rc or a file.",
+  "source": "src/help/1password-vault.md:7",
+  "why": "advice to the person or agent setting sesame up, not a behaviour a run could break"
+}
