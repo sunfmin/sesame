@@ -32,6 +32,11 @@
 #                             X.Y.Z+<commits>.g<commit>[.dirty], check the
 #                             formula, publish nothing
 #
+# The formula's desc is Cargo.toml's [package] description, its one home. A
+# build refuses one that is empty, over 80 characters, starts with "sesame",
+# says "binary" or "parses a command", or ends with a period. The formula
+# carries `# audience: agent` exactly when the repo holds skills/sesame/SKILL.md.
+#
 # DIST names another directory than dist/.
 set -eu
 cd "$(dirname "$0")/.."
@@ -79,10 +84,37 @@ toolchain() {
     export PATH
 }
 
+# formula_desc: $desc, Cargo.toml's [package] description, or exit 1 saying
+# how it is off the standard.
+formula_desc() {
+    desc=$(awk '
+        /^\[/ { in_package = ($0 == "[package]") }
+        in_package && /^description *= *"/ {
+            sub(/^description *= *"/, ""); sub(/" *$/, ""); print; exit
+        }' Cargo.toml)
+    lower=$(printf '%s' "$desc" | tr '[:upper:]' '[:lower:]')
+    why=
+    case "$lower" in
+    '') why="is empty" ;;
+    sesame*) why="starts with the tool's name" ;;
+    *binary* | *"parses a command"*) why="says 'binary' or 'parses a command'" ;;
+    *.) why="ends with a period" ;;
+    esac
+    [ -n "$why" ] || [ "${#desc}" -le 80 ] || why="is ${#desc} characters, over 80"
+    [ -z "$why" ] || {
+        echo "release: Cargo.toml's [package] description '$desc' $why" >&2
+        exit 1
+    }
+}
+
 # build <release or empty> <outdir>: the universal binary and the formula in
 # <outdir>; answers (in $version) the version the binary says. An empty
 # release builds the development form.
 build() {
+    formula_desc
+    audience=
+    [ ! -f skills/sesame/SKILL.md ] || audience='
+  # audience: agent'
     toolchain
     # build.rs takes a set SESAME_RELEASE, even an empty one, as the version.
     if [ -n "$1" ]; then export SESAME_RELEASE="$1"; else unset SESAME_RELEASE; fi
@@ -106,8 +138,8 @@ build() {
         exit 1
     }
     cat >"$2/sesame.rb" <<FORMULA
-class Sesame < Formula
-  desc "Sign in to SaaS APIs from the terminal via OAuth and call their REST APIs"
+class Sesame < Formula$audience
+  desc "$desc"
   homepage "$REPO"
   url "@URL@"
   sha256 "@SHA256@"

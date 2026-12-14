@@ -73,6 +73,13 @@ impl Cut {
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::create_dir_all(repo.join("packaging")).unwrap();
         std::fs::copy(SCRIPT, repo.join("packaging/release.sh")).unwrap();
+        std::fs::create_dir_all(repo.join("skills/sesame")).unwrap();
+        std::fs::write(
+            repo.join("skills/sesame/SKILL.md"),
+            "---\nname: sesame\n---\n",
+        )
+        .unwrap();
+        Cut::describe(&repo, env!("CARGO_PKG_DESCRIPTION"));
         script(
             &bin.join("cargo"),
             "#!/bin/sh\necho \"$*\" >>$FAKE_GH.builds\nfor a; do case \"$prev\" in --target) t=$a ;; esac; prev=$a; done\n\
@@ -151,7 +158,19 @@ impl Cut {
         Cut { dir, repo, origin }
     }
 
+    /// The repo's Cargo.toml, its [package] description `desc`.
+    fn describe(repo: &Path, desc: &str) {
+        let toml = format!(
+            "[workspace]\n[package]\nname = \"sesame\"\ndescription = \"{desc}\"\n[dependencies]\n"
+        );
+        std::fs::write(repo.join("Cargo.toml"), toml).unwrap();
+    }
+
     fn run(&self, ends: &str, env: &[(&str, &str)]) -> Output {
+        self.release(&["cut", "v1.2.3"], ends, env)
+    }
+
+    fn release(&self, args: &[&str], ends: &str, env: &[(&str, &str)]) -> Output {
         let path = format!(
             "{}:{}",
             self.dir.join("bin").display(),
@@ -162,7 +181,8 @@ impl Cut {
         // PATH and HOME, so no GH_TOKEN, HOMEBREW_TAP_TOKEN or the like.
         Command::new("sh")
             .current_dir(&self.repo)
-            .args(["packaging/release.sh", "cut", "v1.2.3"])
+            .arg("packaging/release.sh")
+            .args(args)
             .env_clear()
             .env("HOME", std::env::var("HOME").unwrap())
             .env("PATH", path)
@@ -205,6 +225,11 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
         assert!(formula.contains(line), "{line}: {formula}");
     }
     assert!(!formula.contains("on_arm") && !formula.contains("depends_on arch"));
+    assert!(
+        formula.contains(&format!("  desc \"{}\"\n", env!("CARGO_PKG_DESCRIPTION"))),
+        "{formula}"
+    );
+    assert_eq!(formula.matches("# audience: agent").count(), 1, "{formula}");
     assert!(
         !cut.dir.join("gh.signing").exists(),
         "the cut signed: {}",
@@ -380,6 +405,62 @@ fn a_cut_whose_runs_never_get_a_runner_fails_at_its_limit_saying_so() {
     assert!(
         stderr.contains("; GitHub gave no runner to run 1"),
         "{stderr}"
+    );
+    assert_eq!(cut.tagged(), "");
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn the_formula_is_marked_for_agents_only_where_the_repo_holds_a_skill() {
+    let cut = Cut::new("audience");
+    std::fs::remove_dir_all(cut.repo.join("skills")).unwrap();
+    let out = cut.run("completed success", &[]);
+    assert!(out.status.success(), "{out:?}");
+    let formula = std::fs::read_to_string(cut.repo.join("dist/sesame.rb")).unwrap();
+    assert!(!formula.contains("audience"), "{formula}");
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn a_build_refuses_a_desc_off_the_standard_before_it_builds() {
+    let cut = Cut::new("desc");
+    let long = "Calls ".to_string() + &"x".repeat(75);
+    for (desc, why) in [
+        (
+            "The x binary: parses a command",
+            "says 'binary' or 'parses a command'",
+        ),
+        ("", "is empty"),
+        (
+            "Sesame signs in to SaaS APIs",
+            "starts with the tool's name",
+        ),
+        (
+            "Parses a command line",
+            "says 'binary' or 'parses a command'",
+        ),
+        ("Signs in to SaaS APIs.", "ends with a period"),
+        (long.as_str(), "is 81 characters, over 80"),
+    ] {
+        Cut::describe(&cut.repo, desc);
+        for args in [
+            &["dry"][..],
+            &["build", "v1.2.3", "out"],
+            &["cut", "v1.2.3"],
+        ] {
+            let out = cut.release(args, "completed success", &[]);
+            assert!(!out.status.success(), "{desc:?} {args:?}: {out:?}");
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert!(stderr.contains(why), "{desc:?} {args:?}: {stderr}");
+        }
+    }
+    assert!(
+        !cut.dir.join("gh.builds").exists(),
+        "a refused desc was built"
+    );
+    assert!(
+        !cut.dir.join("gh.calls").exists(),
+        "a refused desc was dispatched"
     );
     assert_eq!(cut.tagged(), "");
     std::fs::remove_dir_all(&cut.dir).unwrap();
