@@ -21,6 +21,9 @@ url = "2.5.8"
 [package]
 name = "sesame"
 version.workspace = true
+# The formula's desc, its one home: packaging/release.sh reads it from here
+# and refuses one off the standard.
+description = "Signs in to SaaS APIs over OAuth and calls their REST endpoints"
 edition.workspace = true
 
 [dependencies]
