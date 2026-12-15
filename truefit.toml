@@ -202,7 +202,7 @@ says = "Every command's scenario on the stand-in Core asserts its Core calls and
 source = "docs/adr/0005-every-commands-budget-is-recorded.md:14"
 check = ["test docs_budget_md_is_what_each_command_spends"]
 
-# tests/budget.rs costs(): read from opcore's decision record 1 in the source cargo metadata --locked resolves
+# tests/budget.rs costs(): read from opcore's decision record 1 in cargo's checkout of the commit Cargo.lock pins
 [[promise]]
 name = "stand-in-costs-are-opcores"
 says = "Each method's cost is read from opcore's decision record 1, in the opcore source `Cargo.lock` pins, where opcore measured it on the real Core; sesame keeps no copy of the numbers, so an opcore bump that changes them changes the table."
