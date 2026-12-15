@@ -609,8 +609,8 @@
     {
       "suite": "rust",
       "metric": "test_seconds",
-      "level": 6.571,
-      "reason": "The rise from 3.3s to 6.5s of CPU came over ~30 landings, each buying tests a feature needs, real processes each: tests/release.rs (sesame#33, #50: four real runs of release.sh cut against a bare origin, gh's retries and the cancel past the limit, ~1.8s), tests/budget.rs (sesame#85: each command's 1Password budget, docs/budget.md checked, ~0.4s), and the e2e tests of the vault store on opcore's stand-in Core (sesame#59, #84, ~2.7s for 16 tests). Each slowest test was a slow-test candidate already and kept (sesame#37, #45, #53, #73). sesame#121 cut release.rs from 1.81s to 1.50s (ruby --disable-gems -c in release.sh; suite 6.47s to 5.95s, two runs); the rest is what those tests check."
+      "level": 10.581,
+      "reason": "The rise from 6.6s came with release.sh's own features, each tested by real runs of the script against a bare origin: a run GitHub never started is dispatched again and any other red run fails with its annotations (2026-12-09), the formula's desc checked against the standard and marked for agents (2026-12-14). Host load moves it too (11.227 was load, 7.576 at gate priority). sesame#254 took out two cuts another case covers, one duplicate test's cut, one cut a build suffices for, and cargo metadata in tests/budget.rs: 10.19s to 8.79s on a busy host. The rest is the real processes those tests check."
     }
   ],
   "measured": {

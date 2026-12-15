@@ -255,15 +255,6 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
         "factorium's tag step would fail"
     );
 
-    let out = cut.run("completed failure", &[]);
-    assert!(!out.status.success(), "a run that fails passes the cut");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("the run's failed log"));
-    assert_eq!(
-        cut.tagged(),
-        "",
-        "the tag of a failed cut is still on origin"
-    );
-
     // factorium's tag step, after a cut: a cut run again finds the tag on
     // HEAD and leaves it; on another commit, it fails.
     let head = git(&cut.repo, &["rev-parse", "HEAD"]);
@@ -325,6 +316,15 @@ fn a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_ag
         &[
             ("LOST", "1"),
             ("JOBS_FAILS", "2"),
+            ("LIST_FAILS", "1"),
+            ("VIEW_FAILS", "2"),
+            ("RELEASE_POLL", "0"),
+        ],
+    );
+    assert!(out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("why job 101 is red"), "{stderr}");
+    assert!(!stderr.contains("status"), "{stderr}");
     // Each poll of gh that failed was tried again.
     assert!(
         stderr.contains("gh run list failed; trying again"),
@@ -335,15 +335,6 @@ fn a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_ag
         2,
         "{stderr}"
     );
-            ("LIST_FAILS", "1"),
-            ("VIEW_FAILS", "2"),
-            ("RELEASE_POLL", "0"),
-        ],
-    );
-    assert!(out.status.success(), "{out:?}");
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("why job 101 is red"), "{stderr}");
-    assert!(!stderr.contains("status"), "{stderr}");
     assert_eq!(cut.count("calls", "workflow run"), 2);
     assert_eq!(cut.count("calls", "run cancel"), 0);
     assert_eq!(
@@ -361,7 +352,6 @@ fn a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_ag
 fn any_other_red_run_fails_the_cut_at_once_with_its_annotations() {
     let cut = Cut::new("red");
     for (n, (ends, jobs)) in [
-        ("completed failure", "11 7 3"),
         ("completed failure", "12 0 0\n11 7 3"),
         ("completed cancelled", "11 0 0"),
         ("completed failure", ""),
@@ -372,6 +362,7 @@ fn any_other_red_run_fails_the_cut_at_once_with_its_annotations() {
         let out = cut.run(ends, &[("JOBS", jobs), ("RELEASE_POLL", "0")]);
         assert!(!out.status.success(), "{ends} {jobs:?}: {out:?}");
         let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("the run's failed log"), "{stderr}");
         for job in jobs.lines() {
             let why = format!("why job {} is red", &job[..2]);
             assert!(stderr.contains(&why), "{why}: {stderr}");
@@ -411,7 +402,7 @@ fn a_cut_whose_runs_never_get_a_runner_fails_at_its_limit_saying_so() {
 fn the_formula_is_marked_for_agents_only_where_the_repo_holds_a_skill() {
     let cut = Cut::new("audience");
     std::fs::remove_dir_all(cut.repo.join("skills")).unwrap();
-    let out = cut.run("completed success", &[]);
+    let out = cut.release(&["build", "v1.2.3", "dist"], "", &[]);
     assert!(out.status.success(), "{out:?}");
     let formula = std::fs::read_to_string(cut.repo.join("dist/sesame.rb")).unwrap();
     assert!(
