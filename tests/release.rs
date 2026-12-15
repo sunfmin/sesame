@@ -2,6 +2,7 @@
 //! `cut` with cargo, lipo, rustup and gh faked and origin a bare repo here.
 //! The real two-arch build is `release.sh dry`, which gate.sh runs.
 
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -16,7 +17,7 @@ fn tmp(name: &str) -> PathBuf {
 
 fn script(path: &Path, text: &str) {
     std::fs::write(path, text).unwrap();
-    Command::new("chmod").arg("+x").arg(path).status().unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
@@ -126,13 +127,13 @@ impl Cut {
              esac\nexec /usr/bin/xcrun \"$@\"\n",
         );
         std::fs::write(dir.join("gh.n"), "0\n").unwrap();
-        git(&dir, &["init", "-q", "--bare", "origin.git"]);
+        git(&dir, &["init", "-q", "--template=", "--bare", "origin.git"]);
         std::fs::create_dir_all(origin.join("hooks")).unwrap();
         script(
             &origin.join("hooks/post-receive"),
             "#!/bin/sh\ncat >>\"$FAKE_GH.pushes\"\n",
         );
-        git(&repo, &["init", "-q"]);
+        git(&repo, &["init", "-q", "--template="]);
         git(&repo, &["add", "."]);
         git(
             &repo,
@@ -294,34 +295,6 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
 }
 
 #[test]
-fn a_cut_polls_again_after_gh_fails() {
-    let cut = Cut::new("retry");
-    let out = cut.run(
-        "completed success",
-        &[
-            ("LIST_FAILS", "1"),
-            ("VIEW_FAILS", "2"),
-            ("RELEASE_POLL", "0"),
-        ],
-    );
-    assert!(out.status.success(), "{out:?}");
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        stderr.contains("gh run list failed; trying again"),
-        "{stderr}"
-    );
-    assert_eq!(
-        stderr.matches("gh run view 1 failed; trying again").count(),
-        2,
-        "{stderr}"
-    );
-    let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap();
-    assert!(!calls.contains("run cancel"), "{calls}");
-    assert_eq!(cut.tagged(), "");
-    std::fs::remove_dir_all(&cut.dir).unwrap();
-}
-
-#[test]
 fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
     let cut = Cut::new("limit");
     let out = cut.run(
@@ -345,11 +318,27 @@ fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
 }
 
 #[test]
-fn a_run_github_never_gave_a_runner_is_dispatched_again_on_the_same_build_and_tag() {
+fn a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_again() {
     let cut = Cut::new("lost");
     let out = cut.run(
         "completed success",
-        &[("LOST", "1"), ("JOBS_FAILS", "2"), ("RELEASE_POLL", "0")],
+        &[
+            ("LOST", "1"),
+            ("JOBS_FAILS", "2"),
+    // Each poll of gh that failed was tried again.
+    assert!(
+        stderr.contains("gh run list failed; trying again"),
+        "{stderr}"
+    );
+    assert_eq!(
+        stderr.matches("gh run view 1 failed; trying again").count(),
+        2,
+        "{stderr}"
+    );
+            ("LIST_FAILS", "1"),
+            ("VIEW_FAILS", "2"),
+            ("RELEASE_POLL", "0"),
+        ],
     );
     assert!(out.status.success(), "{out:?}");
     let stderr = String::from_utf8_lossy(&out.stderr);

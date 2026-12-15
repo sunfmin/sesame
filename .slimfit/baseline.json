@@ -371,6 +371,15 @@
       "test": "sesame-service::store::vault::item::tests::kept_reads_only_sesames_top_level_fields",
       "hash": "7ea5b6ac08bef457",
       "reason": "It asserts kept()'s map directly: a field with an empty section id counts as top level, a sectioned or non-provider field and an empty value are dropped, and fields() writes id = title with no section; a_write_is_pushed_at_once_keeping_other_peoples_fields only counts and contains the item's fields after a whole Machine write on the 1Password stand-in, so these do not map, and folding a pure unit check into that setup would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::release::a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_again",
+      "kind": "slow-test",
+      "hash": "f9f33bedac4bf45c",
+      "seconds": 0.504,
+      "suite_seconds": 8.792,
+      "reason": "Its time is a real run of release.sh cut: real git pushing a tag to a bare origin and taking it away, and the shell polling gh stand-ins through two dispatches. One cut now checks both the retried polls and the repeated dispatch, where two tests each ran one; fewer processes would leave a retry, the second dispatch or the tag's life on origin unchecked."
     }
   ],
   "kept_files": [
