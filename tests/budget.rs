@@ -4,13 +4,11 @@
 //! account's requests they spend (one per read and per write, opcore's
 //! decision record 7), which this test fails on when it is stale. Each
 //! method's cost is read from opcore's decision record 1, the one home of
-//! the numbers, in the opcore source this build compiles (found by `cargo
-//! metadata`).
+//! the numbers, in the opcore source this build compiles.
 #[path = "support/harness.rs"]
 mod harness;
 
 use harness::{Call, FakeProvider, FakeVault, Machine, Out};
-use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 const FILE: &str = "docs/budget.md";
@@ -26,37 +24,40 @@ struct Costs {
     first_call: Budget,
 }
 
-/// opcore's decision record 1, in the source `Cargo.lock` pins.
+/// opcore's decision record 1, in cargo's checkout of the commit `Cargo.lock`
+/// pins: `cargo metadata` would answer the same directory, for half of this
+/// test's CPU time.
 fn adr() -> PathBuf {
-    let out = std::process::Command::new(env!("CARGO"))
-        .args(["metadata", "--format-version", "1", "--locked"])
-        .args([
-            "--manifest-path",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let meta: Value = serde_json::from_slice(&out.stdout).unwrap();
-    let packages = meta["packages"].as_array().unwrap();
-    let opcore = packages.iter().find(|p| p["name"] == "opcore").unwrap();
-    let manifest = PathBuf::from(opcore["manifest_path"].as_str().unwrap());
-    let dir = manifest.parent().unwrap().join("docs/adr");
-    std::fs::read_dir(&dir)
-        .unwrap()
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| {
-            p.file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("0001-")
+    let lock = include_str!("../Cargo.lock");
+    let pinned = lock
+        .lines()
+        .find_map(|l| l.strip_prefix("source = \"git+https://github.com/sunfmin/opcore?"))
+        .and_then(|l| l.strip_suffix('"')?.split_once('#'))
+        .expect("Cargo.lock pins no commit of github.com/sunfmin/opcore")
+        .1;
+    let home = std::env::var_os("CARGO_HOME").map(PathBuf::from);
+    let home =
+        home.unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap()).join(".cargo"));
+    // <repo>-<hash>/<the commit, abbreviated>/docs/adr/0001-….md
+    let dirs = |d: &Path| -> Vec<PathBuf> {
+        let entries = std::fs::read_dir(d).into_iter().flatten().flatten();
+        entries.map(|e| e.path()).collect()
+    };
+    let name = |p: &Path| p.file_name().unwrap().to_string_lossy().into_owned();
+    let checkouts = home.join("git/checkouts");
+    dirs(&checkouts)
+        .iter()
+        .filter(|repo| name(repo).starts_with("opcore-"))
+        .flat_map(|repo| dirs(repo))
+        .filter(|commit| pinned.starts_with(&name(commit)))
+        .flat_map(|commit| dirs(&commit.join("docs/adr")))
+        .find(|adr| name(adr).starts_with("0001-"))
+        .unwrap_or_else(|| {
+            panic!(
+                "no decision record 1 of {pinned} in {}",
+                checkouts.display()
+            )
         })
-        .unwrap_or_else(|| panic!("no decision record 1 in {}", dir.display()))
 }
 
 /// The record's table (`| `Method` … | reads | writes | … |`, a parenthesis
