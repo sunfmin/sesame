@@ -1,0 +1,13 @@
+{
+  "tree": "0e01688ce6e659c3fd3dea89eb1d3a8a26a0af38+d1fba762150c532c",
+  "picker": "grok:01a27a49-a3b5-7110-a280-3e21796e3390:grok-4.7-build",
+  "author": "claude-code:b6900bb0-0f3e-592b-b689-3f0336657b30:opus",
+  "none": "slimfit lists no candidates: the diff is baseline records, a promise comment, and test-only edits, with no mutant named on any decision.",
+  "removed_tests": {
+    "rust": [
+      "tests/release.rs:297: a_cut_polls_again_after_gh_fails",
+      "tests/release.rs:348: a_run_github_never_gave_a_runner_is_dispatched_again_on_the_same_build_and_tag"
+    ]
+  },
+  "added_lines": 0
+}
