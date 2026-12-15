@@ -8,7 +8,7 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "47d2801cfbd2d258ce57601c52b923a73fd26c57" }
+agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "4b3068f9da747ccde62ead7227aca4437aec689e" }
 clap = { version = "4.6.7", features = ["derive"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls", "json", "form", "query"] }
 rusqlite = { version = "0.41.1", features = ["bundled", "serialize"] }
