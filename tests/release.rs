@@ -61,8 +61,10 @@ fn check_tag_takes_only_a_version_tag() {
 /// LIST_FAILS `gh run list` and the first VIEW_FAILS `gh run view` fail with
 /// HTTP 500; `gh run cancel` is recorded with the tag origin holds when it is
 /// called. `gh.builds` has a line for each arch built, `gh.pushes` one for
-/// each ref pushed to origin. With TERM_IN=sleep the script gets TERM in its
-/// first sleep, with TERM_IN=dispatch as it dispatches a run GitHub never has.
+/// each ref pushed to origin, `gh.lists` one for each `gh run list`. GitHub
+/// makes run UNANSWERED, and its `gh workflow run` fails. With TERM_IN=sleep
+/// the script gets TERM in its first sleep, with TERM_IN=dispatch as it
+/// dispatches a run GitHub never has.
 struct Cut {
     dir: PathBuf,
     repo: PathBuf,
@@ -102,8 +104,9 @@ impl Cut {
              fail() { c=$(( $(cat $s.$1 2>/dev/null || echo 0) + 1 )); echo $c >$s.$1;\n\
              [ $c -gt \"$2\" ] || { echo 'failed: HTTP 500' >&2; exit 1; }; }\n\
              case \"$1 $2\" in\n\
-             \"workflow run\") [ \"$TERM_IN\" != dispatch ] || { kill -TERM $PPID; exit 143; }; echo \"$*\" >>$s.calls; echo $(( $(cat $s.n) + 1 )) >$s.n ;;\n\
-             \"run list\") n=$(cat $s.n); [ \"$n\" = 0 ] || { fail list \"${LIST_FAILS:-0}\"; echo \"$n\"; } ;;\n\
+             \"workflow run\") [ \"$TERM_IN\" != dispatch ] || { kill -TERM $PPID; exit 143; }; echo \"$*\" >>$s.calls; n=$(( $(cat $s.n) + 1 )); echo $n >$s.n;\n\
+             [ $n != \"$UNANSWERED\" ] || { echo 'HTTP 502: Server Error' >&2; exit 1; } ;;\n\
+             \"run list\") echo \"$*\" >>$s.lists; n=$(cat $s.n); [ \"$n\" = 0 ] || { fail list \"${LIST_FAILS:-0}\"; echo \"$n\"; } ;;\n\
              \"run view\") case \"$*\" in *--log-failed*) echo \"the run's failed log\" ;;\n\
              *) fail view \"${VIEW_FAILS:-0}\"; [ \"$3\" -gt \"${LOST:-0}\" ] || RUN_ENDS='completed failure'; echo \"$RUN_ENDS\" ;; esac ;;\n\
              \"api \"*/runs/*/jobs) c=$(( $(cat $s.jobs 2>/dev/null || echo 0) + 1 )); echo $c >$s.jobs\n\
@@ -346,6 +349,10 @@ fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
         assert_eq!(cut.tagged(), left, "{name}: {out:?}");
         let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap_or_default();
         assert!(!calls.contains("run cancel"), "{name}: {calls}");
+        if name == "unsent" {
+            // The one before the dispatch: 2s do not hold a look for its run.
+            assert_eq!(cut.count("lists", ""), 1, "{name}: {out:?}");
+        }
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             stderr.contains("sesame v1.2.3 is left to its run, with its tag: https://github.com/sunfmin/homebrew-tap/actions/runs/1"),
@@ -377,6 +384,25 @@ fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
         "the tag of a failed cut is still on origin"
     );
     std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn a_dispatch_that_fails_after_github_made_its_run_cancels_it_then_takes_the_tag_away() {
+    for (run, lost) in [("1", "0"), ("2", "1")] {
+        let cut = Cut::new(&format!("unanswered-{run}"));
+        let env = [("UNANSWERED", run), ("LOST", lost), ("RELEASE_POLL", "0")];
+        let out = cut.run("queued ", &env);
+        assert!(!out.status.success(), "{run}: {out:?}");
+        let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap();
+        assert_eq!(
+            calls.lines().last(),
+            Some(format!("run cancel {run} tag=v1.2.3").as_str()),
+            "{calls}"
+        );
+        assert_eq!(cut.count("calls", "run cancel"), 1, "{calls}");
+        assert_eq!(cut.tagged(), "", "{run}: {out:?}");
+        std::fs::remove_dir_all(&cut.dir).unwrap();
+    }
 }
 
 #[test]
