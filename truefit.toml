@@ -163,7 +163,7 @@ check = ["test cut_builds_one_universal_formula_runs_the_taps_workflow_and_leave
 [[promise]]
 name = "cut-needs-no-tap-token"
 says = '''A cut needs no tap token on the host: only `gh` logged in as a user who may push sesame and dispatch the tap's workflow.'''
-source = "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md:39"
+source = "docs/adr/0003-releases-are-signed-and-notarized-by-the-taps-workflow.md:44"
 check = ["test cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to_factorium"]
 
 # each write's calls end with the write: no read after it

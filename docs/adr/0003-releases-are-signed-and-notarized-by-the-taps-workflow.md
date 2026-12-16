@@ -22,20 +22,25 @@ signing secret and no release workflow.
   `aarch64-apple-darwin` and `x86_64-apple-darwin` with `SESAME_RELEASE` set,
   `lipo -create`s them, checks the binary says the version, and leaves the
   universal `sesame` and `sesame.rb` (no arch branch, `url "@URL@"`,
-  `sha256 "@SHA256@"`) in `<outdir>`. `dry` (in gate.sh) and `cut` run the
-  same `build`.
+  `sha256 "@SHA256@"`) in `<outdir>`. `dry` (in gate.sh) and `prepare` run
+  the same `build`.
 - **The tap signs and publishes** the release `sesame-v<X.Y.Z>` (one archive,
   `sesame-<X.Y.Z>-macos-universal.tar.gz`) and `Formula/sesame.rb`.
-- **The cut waits.** `cut` builds here, pushes the tag, runs
+- **The cut waits, off the host's queue.** It is two modes of that script:
+  `prepare`, `[cut]`'s step, builds here; `publish`, its `wait`, pushes the
+  tag, runs
   `gh workflow run release.yml -R sunfmin/homebrew-tap -f repo=sesame -f tag=<tag>`,
-  waits for that run (`RELEASE_WAIT_LIMIT`, 2400 s from the cut's start), and
-  takes away the tag it pushed, so factorium's own tag step still tags.
+  waits for that run (`RELEASE_WAIT_LIMIT`, 2400 s from its start), and
+  takes away the tag it pushed, so factorium's own tag step still tags. Ended
+  by TERM while its run goes on, it leaves the run and the tag both, and
+  factorium waits for that version. `cut` runs both, by hand.
 
 ## Consequences
 
 - The gate builds both release targets (`release.sh dry`); the tests fake
   the build and the tap (`tests/release.rs`).
-- `[cut] limit` covers the host's build plus the tap's run.
+- `[cut] limit` bounds the host's build and the wait for the tap's run, each
+  from its own start.
 - A cut needs no tap token on the host: only `gh` logged in as a user who may
   push sesame and dispatch the tap's workflow.
 - sesame releases macOS alone, which `agent-cli.toml` declares
