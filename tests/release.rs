@@ -1,5 +1,6 @@
 //! `packaging/release.sh` without building or publishing: `check-tag`, and
-//! `cut` with cargo, lipo, rustup and gh faked and origin a bare repo here.
+//! `prepare`, `publish` and `cut` (both) with cargo, lipo, rustup and gh faked
+//! and origin a bare repo here.
 //! The real two-arch build is `release.sh dry`, which gate.sh runs.
 
 use std::os::unix::fs::PermissionsExt;
@@ -60,7 +61,8 @@ fn check_tag_takes_only_a_version_tag() {
 /// LIST_FAILS `gh run list` and the first VIEW_FAILS `gh run view` fail with
 /// HTTP 500; `gh run cancel` is recorded with the tag origin holds when it is
 /// called. `gh.builds` has a line for each arch built, `gh.pushes` one for
-/// each ref pushed to origin.
+/// each ref pushed to origin. With TERM_IN=sleep the script gets TERM in its
+/// first sleep, with TERM_IN=dispatch as it dispatches a run GitHub never has.
 struct Cut {
     dir: PathBuf,
     repo: PathBuf,
@@ -100,7 +102,7 @@ impl Cut {
              fail() { c=$(( $(cat $s.$1 2>/dev/null || echo 0) + 1 )); echo $c >$s.$1;\n\
              [ $c -gt \"$2\" ] || { echo 'failed: HTTP 500' >&2; exit 1; }; }\n\
              case \"$1 $2\" in\n\
-             \"workflow run\") echo \"$*\" >>$s.calls; echo $(( $(cat $s.n) + 1 )) >$s.n ;;\n\
+             \"workflow run\") [ \"$TERM_IN\" != dispatch ] || { kill -TERM $PPID; exit 143; }; echo \"$*\" >>$s.calls; echo $(( $(cat $s.n) + 1 )) >$s.n ;;\n\
              \"run list\") n=$(cat $s.n); [ \"$n\" = 0 ] || { fail list \"${LIST_FAILS:-0}\"; echo \"$n\"; } ;;\n\
              \"run view\") case \"$*\" in *--log-failed*) echo \"the run's failed log\" ;;\n\
              *) fail view \"${VIEW_FAILS:-0}\"; [ \"$3\" -gt \"${LOST:-0}\" ] || RUN_ENDS='completed failure'; echo \"$RUN_ENDS\" ;; esac ;;\n\
@@ -110,6 +112,11 @@ impl Cut {
              \"api \"*/check-runs/*/annotations) n=${2%/annotations}; echo \"why job ${n##*/} is red\" ;;\n\
              \"run cancel\") echo \"run cancel $3 tag=$(git --git-dir=\"${s%/gh}/origin.git\" tag --list v1.2.3)\" >>$s.calls ;;\n\
              esac\n",
+        );
+        // factorium's TERM reaches every process of the cut: the sleep too.
+        script(
+            &bin.join("sleep"),
+            "#!/bin/sh\n[ \"$TERM_IN\" != sleep ] || { kill -TERM $PPID; exit 143; }\nexec /bin/sleep \"$@\"\n",
         );
         // ADR 0003: only the tap signs. A cut that reached for a signing
         // tool would leave its call here.
@@ -283,6 +290,70 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("not HEAD"));
     std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn prepare_builds_and_publish_tags_dispatches_and_waits_for_what_was_prepared() {
+    let cut = Cut::new("parts");
+    let publish = |tag: &str| cut.release(&["publish", tag], "completed success", &[]);
+    let refused = |tag: &str| {
+        let out = publish(tag);
+        assert!(!out.status.success(), "{tag}: {out:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let fix = format!("packaging/release.sh prepare {tag}");
+        assert!(stderr.contains(&fix), "{stderr}");
+    };
+    refused("v1.2.3");
+    let out = cut.release(&["prepare", "v1.2.3"], "completed success", &[]);
+    assert!(out.status.success(), "{out:?}");
+    refused("v1.2.4");
+    assert_eq!(cut.count("builds", "--target"), 2);
+    for record in ["gh.calls", "gh.pushes"] {
+        assert!(!cut.dir.join(record).exists(), "{record} before publish");
+    }
+
+    let out = publish("v1.2.3");
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(cut.count("builds", "--target"), 2, "publish built");
+    assert_eq!(cut.count("calls", "workflow run"), 1);
+    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 2);
+    assert_eq!(cut.tagged(), "");
+
+    let who = ["-c", "user.name=t", "-c", "user.email=t@t"];
+    let commit = ["commit", "-q", "--allow-empty", "-m", "two"];
+    git(&cut.repo, &[&who[..], &commit[..]].concat());
+    refused("v1.2.3");
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
+fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
+    for (name, ends, env, left) in [
+        ("going", "queued ", &[("TERM_IN", "sleep")][..], "v1.2.3"),
+        (
+            "after-lost",
+            "queued ",
+            &[("TERM_IN", "sleep"), ("LOST", "1")],
+            "",
+        ),
+        ("unsent", "queued ", &[("TERM_IN", "dispatch")], ""),
+    ] {
+        let cut = Cut::new(name);
+        let out = cut.release(&["prepare", "v1.2.3"], ends, &[]);
+        assert!(out.status.success(), "{name}: {out:?}");
+        let out = cut.release(&["publish", "v1.2.3"], ends, env);
+        assert_eq!(out.status.code(), Some(143), "{name}: {out:?}");
+        assert_eq!(cut.tagged(), left, "{name}: {out:?}");
+        let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap_or_default();
+        assert!(!calls.contains("run cancel"), "{name}: {calls}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            stderr.contains("sesame v1.2.3 is left to its run, with its tag: https://github.com/sunfmin/homebrew-tap/actions/runs/1"),
+            !left.is_empty(),
+            "{name}: {stderr}"
+        );
+        std::fs::remove_dir_all(&cut.dir).unwrap();
+    }
 }
 
 #[test]
