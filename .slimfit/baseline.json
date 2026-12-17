@@ -389,6 +389,15 @@
       "seconds": 0.8130000000000001,
       "suite_seconds": 11.143,
       "reason": "three publishes of packaging/release.sh, each a real sh, a real git push of the tag to a bare origin and its removal, and a real TERM to the script; Cut and prepare are shared, what is left is the publish the test checks"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::release::a_dispatch_that_fails_after_github_made_its_run_cancels_it_then_takes_the_tag_away",
+      "kind": "slow-test",
+      "hash": "f2c7402f3b99b40e",
+      "seconds": 0.651,
+      "suite_seconds": 10.828,
+      "reason": "two publishes of packaging/release.sh, each a real sh, a real git push of the tag to a bare origin, gh stand-ins answering the failed dispatch and the cancel, and the tag's removal; Cut and prepare are shared, what is left is the publish the test checks"
     }
   ],
   "kept_files": [
