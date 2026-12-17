@@ -409,10 +409,13 @@ fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
 
 #[test]
 fn a_dispatch_that_fails_after_github_made_its_run_cancels_it_then_takes_the_tag_away() {
+    let cut = Cut::new("unanswered");
+    let out = cut.release(&["prepare", "v1.2.3"], "queued ", &[]);
+    assert!(out.status.success(), "{out:?}");
     for (run, lost) in [("1", "0"), ("2", "1")] {
-        let cut = Cut::new(&format!("unanswered-{run}"));
+        cut.reset();
         let env = [("UNANSWERED", run), ("LOST", lost), ("RELEASE_POLL", "0")];
-        let out = cut.run("queued ", &env);
+        let out = cut.release(&["publish", "v1.2.3"], "queued ", &env);
         assert!(!out.status.success(), "{run}: {out:?}");
         let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap();
         assert_eq!(
@@ -422,8 +425,8 @@ fn a_dispatch_that_fails_after_github_made_its_run_cancels_it_then_takes_the_tag
         );
         assert_eq!(cut.count("calls", "run cancel"), 1, "{calls}");
         assert_eq!(cut.tagged(), "", "{run}: {out:?}");
-        std::fs::remove_dir_all(&cut.dir).unwrap();
     }
+    std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 
 #[test]
