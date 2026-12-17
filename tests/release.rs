@@ -216,6 +216,26 @@ impl Cut {
     fn tagged(&self) -> String {
         git(&self.origin, &["tag", "--list", "v1.2.3"])
     }
+
+    /// GitHub and origin as `new` made them, the stand-ins' records gone,
+    /// and what `prepare` left kept: a publish after it starts afresh.
+    fn reset(&self) {
+        for entry in std::fs::read_dir(&self.dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("gh.")
+            {
+                std::fs::remove_file(path).unwrap();
+            }
+        }
+        std::fs::write(self.dir.join("gh.n"), "0\n").unwrap();
+        if !self.tagged().is_empty() {
+            git(&self.origin, &["tag", "-d", "v1.2.3"]);
+        }
+    }
 }
 
 #[test]
@@ -331,6 +351,9 @@ fn prepare_builds_and_publish_tags_dispatches_and_waits_for_what_was_prepared() 
 
 #[test]
 fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
+    let cut = Cut::new("term");
+    let out = cut.release(&["prepare", "v1.2.3"], "queued ", &[]);
+    assert!(out.status.success(), "{out:?}");
     for (name, ends, env, left) in [
         ("going", "queued ", &[("TERM_IN", "sleep")][..], "v1.2.3"),
         (
@@ -341,9 +364,7 @@ fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
         ),
         ("unsent", "queued ", &[("TERM_IN", "dispatch")], ""),
     ] {
-        let cut = Cut::new(name);
-        let out = cut.release(&["prepare", "v1.2.3"], ends, &[]);
-        assert!(out.status.success(), "{name}: {out:?}");
+        cut.reset();
         let out = cut.release(&["publish", "v1.2.3"], ends, env);
         assert_eq!(out.status.code(), Some(143), "{name}: {out:?}");
         assert_eq!(cut.tagged(), left, "{name}: {out:?}");
@@ -359,8 +380,8 @@ fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
             !left.is_empty(),
             "{name}: {stderr}"
         );
-        std::fs::remove_dir_all(&cut.dir).unwrap();
     }
+    std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 
 #[test]
