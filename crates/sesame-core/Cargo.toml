@@ -11,9 +11,9 @@ publish = false
 # fail in ways that look like the crate's own bug. All three are empty under
 # a plain `cargo build`.
 [dependencies]
-flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
-flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
-flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
+flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
+flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
 serde.workspace = true
 serde_json.workspace = true
 
