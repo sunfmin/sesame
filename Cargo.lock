@@ -25,7 +25,7 @@ dependencies = [
 [[package]]
 name = "agent-help"
 version = "0.1.0"
-source = "git+https://github.com/sunfmin/agent-cli?rev=6912146a257bca36ed6177a6a99aedc31e6b16bb#6912146a257bca36ed6177a6a99aedc31e6b16bb"
+source = "git+https://github.com/sunfmin/agent-cli?rev=55d3b2d329c143e4f773816bb3ed7e73cb9eaaee#55d3b2d329c143e4f773816bb3ed7e73cb9eaaee"
 dependencies = [
  "agent-help-derive",
  "clap",
@@ -37,7 +37,7 @@ dependencies = [
 [[package]]
 name = "agent-help-derive"
 version = "0.1.0"
-source = "git+https://github.com/sunfmin/agent-cli?rev=6912146a257bca36ed6177a6a99aedc31e6b16bb#6912146a257bca36ed6177a6a99aedc31e6b16bb"
+source = "git+https://github.com/sunfmin/agent-cli?rev=55d3b2d329c143e4f773816bb3ed7e73cb9eaaee#55d3b2d329c143e4f773816bb3ed7e73cb9eaaee"
 dependencies = [
  "heck",
  "proc-macro2",
