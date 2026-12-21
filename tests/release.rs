@@ -54,8 +54,10 @@ fn check_tag_takes_only_a_version_tag() {
 
 /// A repo holding release.sh, with origin a bare repo, and fakes ahead on
 /// PATH: `gh workflow run` makes run <n+1>, which `gh run view` reports as
-/// the cut's RUN_ENDS, its jobs JOBS (a line each: id, runner, steps run).
-/// GitHub gives no runner to the first LOST runs. The first JOBS_FAILS reads
+/// the cut's RUN_ENDS, its jobs JOBS (a line each: id, conclusion, runner,
+/// steps run), read as GitHub's JSON through the script's own --jq. The first
+/// LOST runs fail with the jobs LOST_JOBS, by default one GitHub gave no
+/// runner. The first JOBS_FAILS reads
 /// of a run's jobs fail as `gh api` does, the error's body on stdout, with no
 /// newline after it and then with one. After the dispatch, the first
 /// LIST_FAILS `gh run list` and the first VIEW_FAILS `gh run view` fail with
@@ -111,7 +113,9 @@ impl Cut {
              *) fail view \"${VIEW_FAILS:-0}\"; [ \"$3\" -gt \"${LOST:-0}\" ] || RUN_ENDS='completed failure'; echo \"$RUN_ENDS\" ;; esac ;;\n\
              \"api \"*/runs/*/jobs) c=$(( $(cat $s.jobs 2>/dev/null || echo 0) + 1 )); echo $c >$s.jobs\n\
              [ $c -gt \"${JOBS_FAILS:-0}\" ] || { printf '{\"status\":\"500\"}'; [ $c = 1 ] || echo; exit 1; }\n\
-             n=${2%/jobs}; n=${n##*/}; [ $n -gt \"${LOST:-0}\" ] || JOBS=\"10$n 0 0\"; echo \"${JOBS-10$n 7 3}\" ;;\n\
+             n=${2%/jobs}; n=${n##*/}; [ $n -gt \"${LOST:-0}\" ] || JOBS=${LOST_JOBS-10$n cancelled 0 0}\n\
+             echo \"${JOBS-10$n success 7 3}\" | jq -Rn '{jobs: [inputs | select(. != \"\") | split(\" \") |\n\
+             {id: .[0], conclusion: .[1], runner_id: (.[2] | fromjson), steps: [range(.[3] | tonumber)]}]}' | jq -r \"$4\" ;;\n\
              \"api \"*/check-runs/*/annotations) n=${2%/annotations}; echo \"why job ${n##*/} is red\" ;;\n\
              \"run cancel\") echo \"run cancel $3 tag=$(git --git-dir=\"${s%/gh}/origin.git\" tag --list v1.2.3)\" >>$s.calls ;;\n\
              esac\n",
@@ -470,11 +474,24 @@ fn a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_ag
 }
 
 #[test]
+fn a_run_whose_macos_job_alone_never_got_a_runner_is_dispatched_again() {
+    let cut = Cut::new("partly");
+    let jobs = "11 success 7 3\n12 skipped null 0\n13 cancelled 0 0\n14 cancelled 7 1";
+    let env = [("LOST", "1"), ("LOST_JOBS", jobs), ("RELEASE_POLL", "0")];
+    let out = cut.run("completed success", &env);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(cut.count("calls", "workflow run"), 2);
+    assert_eq!(cut.tagged(), "");
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
 fn any_other_red_run_fails_the_cut_at_once_with_its_annotations() {
     let cut = Cut::new("red");
     for (n, (ends, jobs)) in [
-        ("completed failure", "12 0 0\n11 7 3"),
-        ("completed cancelled", "11 0 0"),
+        ("completed failure", "12 cancelled 0 0\n11 failure 7 3"),
+        ("completed failure", "11 skipped null 0"),
+        ("completed cancelled", "11 cancelled 0 0"),
         ("completed failure", ""),
     ]
     .into_iter()
