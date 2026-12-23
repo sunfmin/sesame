@@ -1989,16 +1989,20 @@ fn a_refreshed_token_is_written_at_once_or_waits() {
     assert!(out.ok && out.stdout.trim() == "access-2", "{out}");
     assert!(out.methods.is_empty(), "{out}");
     // Refreshed again while it waits: with refresh-2, the one the provider
-    // honours now, not the vault's refresh-1. Within opcore's retry wait
-    // this one waits too.
+    // honours now, not the vault's refresh-1. This one
+    // waits too: unsent within opcore's retry wait, refused past it (a slow
+    // host).
     let out = refusing(&["token", "hub", "--min-life", "7200"]);
     assert!(out.ok && out.stdout.trim() == "access-3", "{out}");
     assert_eq!(fake.refreshes().len(), 3);
     assert_eq!(vault.read("sesame.hub", "refresh_token"), "refresh-1");
 
-    // Past the wait, the next process that reaches 1Password pushes it
-    // before its refresh, which uses refresh-3 and is written too.
-    std::thread::sleep(std::time::Duration::from_millis(1500));
+    // Past the wait, which each refusal so far doubled, the next process that
+    // reaches 1Password pushes it before its refresh, which uses refresh-3
+    // and is written too.
+    let refused = vault.log().iter().filter(|c| c.refused).count() as u32;
+    let wait = std::time::Duration::from_secs(1 << (refused - 1));
+    std::thread::sleep(wait + std::time::Duration::from_millis(500));
     let out = m.run(&["token", "hub", "--min-life", "7200"]);
     assert!(out.ok && out.stdout.trim() == "access-4", "{out}");
     assert!(!out.stderr.contains("could not write"), "{out}");
