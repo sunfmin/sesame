@@ -391,23 +391,45 @@ fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
 #[test]
 fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
     let cut = Cut::new("limit");
-    let out = cut.run(
-        "queued ",
-        &[("RELEASE_WAIT_LIMIT", "1"), ("RELEASE_POLL", "1")],
-    );
-    assert!(!out.status.success(), "{out:?}");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("still 'queued '"));
-    let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap();
-    assert_eq!(
-        calls.lines().last(),
-        Some("run cancel 1 tag=v1.2.3"),
-        "the run is cancelled while its tag is still on origin: {calls}"
-    );
-    assert_eq!(
-        cut.tagged(),
-        "",
-        "the tag of a failed cut is still on origin"
-    );
+    let out = cut.release(&["prepare", "v1.2.3"], "queued ", &[]);
+    assert!(out.status.success(), "{out:?}");
+    let awaits = "11 skipped null 0\n12 null 0 0";
+    for (ends, jobs, jobs_fails, code) in [
+        ("queued ", awaits, "0", 75),
+        ("in_progress ", awaits, "0", 75),
+        // One job has its runner; someone's approval; jobs never read.
+        ("in_progress ", "11 null 7 1\n12 null 0 0", "0", 1),
+        ("in_progress ", "11 success 7 3\n12 null 0 0", "0", 1),
+        ("waiting ", awaits, "0", 1),
+        ("queued ", awaits, "5", 1),
+    ] {
+        cut.reset();
+        let env = [
+            ("JOBS", jobs),
+            ("JOBS_FAILS", jobs_fails),
+            ("RELEASE_WAIT_LIMIT", "0"),
+            ("RELEASE_POLL", "0"),
+        ];
+        let out = cut.release(&["publish", "v1.2.3"], ends, &env);
+        let case = format!("{ends}{jobs:?}, {jobs_fails} reads failed");
+        assert_eq!(out.status.code(), Some(code), "{case}: {out:?}");
+        let still = format!("still '{ends}'");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(&still),
+            "{case}: {out:?}"
+        );
+        let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap();
+        assert_eq!(
+            calls.lines().last(),
+            Some("run cancel 1 tag=v1.2.3"),
+            "{case}: the run is cancelled while its tag is still on origin: {calls}"
+        );
+        assert_eq!(
+            cut.tagged(),
+            "",
+            "{case}: the tag of a failed cut is still on origin"
+        );
+    }
     std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 
@@ -488,17 +510,23 @@ fn a_run_whose_macos_job_alone_never_got_a_runner_is_dispatched_again() {
 #[test]
 fn any_other_red_run_fails_the_cut_at_once_with_its_annotations() {
     let cut = Cut::new("red");
-    for (n, (ends, jobs)) in [
-        ("completed failure", "12 cancelled 0 0\n11 failure 7 3"),
-        ("completed failure", "11 skipped null 0"),
-        ("completed cancelled", "11 cancelled 0 0"),
-        ("completed failure", ""),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let out = cut.run(ends, &[("JOBS", jobs), ("RELEASE_POLL", "0")]);
-        assert!(!out.status.success(), "{ends} {jobs:?}: {out:?}");
+    let failed = "12 cancelled 0 0\n11 failure 7 3";
+    for (ends, jobs, lost) in [
+        ("completed failure", failed, 0),
+        // The last run decides, whatever the one before it lacked.
+        ("completed failure", failed, 1),
+        ("completed failure", "11 skipped null 0", 0),
+        ("completed cancelled", "11 cancelled 0 0", 0),
+        ("completed failure", "", 0),
+    ] {
+        cut.reset();
+        let env = [
+            ("JOBS", jobs),
+            ("LOST", &lost.to_string()),
+            ("RELEASE_POLL", "0"),
+        ];
+        let out = cut.run(ends, &env);
+        assert_eq!(out.status.code(), Some(1), "{ends} {jobs:?}: {out:?}");
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert!(stderr.contains("the run's failed log"), "{stderr}");
         for job in jobs.lines() {
@@ -507,7 +535,7 @@ fn any_other_red_run_fails_the_cut_at_once_with_its_annotations() {
         }
         assert_eq!(
             cut.count("calls", "workflow run"),
-            n + 1,
+            lost + 1,
             "{ends} {jobs:?}: dispatched again"
         );
         assert_eq!(cut.tagged(), "");
@@ -526,7 +554,7 @@ fn a_cut_whose_runs_never_get_a_runner_fails_at_its_limit_saying_so() {
             ("RELEASE_POLL", "1"),
         ],
     );
-    assert!(!out.status.success(), "{out:?}");
+    assert_eq!(out.status.code(), Some(75), "{out:?}");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
         stderr.contains("; GitHub gave no runner to run 1"),

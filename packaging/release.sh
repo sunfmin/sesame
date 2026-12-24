@@ -31,7 +31,10 @@
 #                             never given one and none that ran failed) is
 #                             dispatched again, whole, on the same tag and
 #                             build while the limit leaves time; any other
-#                             red run fails the cut at once.
+#                             red run fails the cut at once. Exits 75 when
+#                             the limit is up and only a runner was missing,
+#                             for factorium to cut again; 1 on any other
+#                             failure.
 #                             Every red run's job annotations are printed. One
 #                             that ends early cancels the run it last
 #                             dispatched, also one GitHub made though the
@@ -64,6 +67,9 @@ export PATH
 
 REPO=https://github.com/sunfmin/sesame
 TAP=sunfmin/homebrew-tap
+# EX_TEMPFAIL, how a cut tells factorium its release host had no room
+# (`factorium help factorium-toml`, [cut]).
+NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
@@ -266,6 +272,12 @@ lacked_runner() {
         ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
 }
 
+# awaits_runner <jobs>: exit 0 if a job waits for a runner and none has had one.
+awaits_runner() {
+    echo "$1" | grep -q ' unstarted$' &&
+        ! echo "$1" | grep -Eqv ' (unstarted|skipped)$'
+}
+
 # in_time: the limit is not up.
 in_time() {
     [ $(($(date +%s) - started)) -lt "$limit" ]
@@ -337,7 +349,10 @@ prepare() {
     echo "release: sesame $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
 }
 
-# publish: the tag, and the tap's run on it.
+# publish: the tag, and the tap's run on it. It exits NO_ROOM when the limit is
+# up and all that was missing is a runner: factorium then cuts again by itself
+# and tells nobody until its `cut_room_bound`. So nothing that someone must
+# mend, or that someone did, may exit so.
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: sesame $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
@@ -358,6 +373,7 @@ publish() {
             ;;
         completed*)
             ended=red
+            code=1
             ran=$(run_jobs "$run")
             annotations "$ran" >&2
             # One that lacked a runner ends in failure: one cancelled in the queue
@@ -371,14 +387,25 @@ publish() {
                     dispatch
                     continue
                 fi
+                code=$NO_ROOM
             fi
             echo "release: run $run of sesame $tag ended '$state'$lost" >&2
             gh run view "$run" -R "$TAP" --log-failed >&2 || true
-            exit 1
+            exit "$code"
             ;;
         esac
         in_time || {
             echo "release: run $run of sesame $tag still '$state' after ${limit}s: gh run view $run -R $TAP$lost" >&2
+            # Only `queued` and `in_progress` wait for a runner: `waiting` is for
+            # someone's approval, `pending` for another run.
+            case "$state" in
+            queued* | in_progress*)
+                if awaits_runner "$(run_jobs "$run")"; then
+                    echo "release: GitHub gave run $run no runner" >&2
+                    exit "$NO_ROOM"
+                fi
+                ;;
+            esac
             exit 1
         }
         sleep "${RELEASE_POLL:-15}"
