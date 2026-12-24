@@ -393,25 +393,45 @@ fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
     let cut = Cut::new("limit");
     let out = cut.release(&["prepare", "v1.2.3"], "queued ", &[]);
     assert!(out.status.success(), "{out:?}");
+    // A clock that counts the runs dispatched, so the limit is up on the run
+    // after the lost ones.
+    script(
+        &cut.dir.join("bin/date"),
+        "#!/bin/sh\nexec cat \"$FAKE_GH.n\"\n",
+    );
     let awaits = "11 skipped null 0\n12 null 0 0";
-    for (ends, jobs, jobs_fails, code) in [
-        ("queued ", awaits, "0", 75),
-        ("in_progress ", awaits, "0", 75),
-        // One job has its runner; someone's approval; jobs never read.
-        ("in_progress ", "11 null 7 1\n12 null 0 0", "0", 1),
-        ("in_progress ", "11 success 7 3\n12 null 0 0", "0", 1),
-        ("waiting ", awaits, "0", 1),
-        ("queued ", awaits, "5", 1),
+    let green_awaits = "11 success 7 3\n12 null 0 0";
+    let busy = "11 success 7 3\n12 null 7 1";
+    let busy_awaits = "11 null 7 1\n12 null 0 0";
+    let failed_awaits = "11 failure 7 3\n12 null 0 0";
+    for (ends, jobs, jobs_fails, lost, code) in [
+        ("queued ", awaits, 0, 0, 75),
+        ("in_progress ", awaits, 0, 0, 75),
+        ("in_progress ", green_awaits, 0, 0, 75),
+        // The lost run took the time this one needed.
+        ("in_progress ", busy, 0, 1, 75),
+        ("in_progress ", busy_awaits, 0, 1, 75),
+        // Slow; a job failed; someone's approval; jobs never read; no job.
+        ("in_progress ", busy, 0, 0, 1),
+        ("in_progress ", busy_awaits, 0, 0, 1),
+        ("in_progress ", failed_awaits, 0, 0, 1),
+        ("in_progress ", failed_awaits, 0, 1, 1),
+        ("waiting ", awaits, 0, 0, 1),
+        ("waiting ", awaits, 0, 1, 1),
+        ("queued ", awaits, 5, 0, 1),
+        ("in_progress ", "", 0, 1, 1),
     ] {
         cut.reset();
+        let run = lost + 1;
         let env = [
             ("JOBS", jobs),
-            ("JOBS_FAILS", jobs_fails),
-            ("RELEASE_WAIT_LIMIT", "0"),
+            ("JOBS_FAILS", &jobs_fails.to_string()),
+            ("LOST", &lost.to_string()),
+            ("RELEASE_WAIT_LIMIT", &run.to_string()),
             ("RELEASE_POLL", "0"),
         ];
         let out = cut.release(&["publish", "v1.2.3"], ends, &env);
-        let case = format!("{ends}{jobs:?}, {jobs_fails} reads failed");
+        let case = format!("{ends}{jobs:?}, {jobs_fails} reads failed, {lost} lost");
         assert_eq!(out.status.code(), Some(code), "{case}: {out:?}");
         let still = format!("still '{ends}'");
         assert!(
@@ -421,7 +441,7 @@ fn a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away() {
         let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap();
         assert_eq!(
             calls.lines().last(),
-            Some("run cancel 1 tag=v1.2.3"),
+            Some(format!("run cancel {run} tag=v1.2.3").as_str()),
             "{case}: the run is cancelled while its tag is still on origin: {calls}"
         );
         assert_eq!(
