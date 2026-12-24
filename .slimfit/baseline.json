@@ -239,12 +239,6 @@
     },
     {
       "suite": "rust",
-      "test": "sesame::e2e::a_refreshed_token_is_written_at_once_or_waits",
-      "hash": "e3eb06a98e7c2c03",
-      "reason": "Its assertions (a refreshed token written at once; over-budget writes waiting in the Copy and pushed after opcore's retry wait; put-refused writes dropped) have no counterpart in a_refused_token_syncs_once_and_retries_with_the_vaults, which checks one sync and a retry with another machine's token. The setups conflict: a provider that rotates its refresh token on one machine vs. a provider honouring only the newest token across two machines."
-    },
-    {
-      "suite": "rust",
       "test": "sesame-service::providers::fields::tests::flag_values_undo_parse",
       "hash": "7025b1e93fb87497",
       "reason": "It checks that every field kind's flag_values round-trips through parse; the e2e export test runs 6% of its lines in passing and asserts no kind's round trip, and its setup (a spawned binary over a database) cannot hold a table over every kind."
@@ -398,6 +392,12 @@
       "seconds": 0.651,
       "suite_seconds": 10.828,
       "reason": "two publishes of packaging/release.sh, each a real sh, a real git push of the tag to a bare origin, gh stand-ins answering the failed dispatch and the cancel, and the tag's removal; Cut and prepare are shared, what is left is the publish the test checks"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::e2e::a_refreshed_token_is_written_at_once_or_waits",
+      "hash": "c1684bec772047a9",
+      "reason": "No assertion maps: it checks one machine's own refresh against a provider that rotates its refresh token (written in the same process; waiting in the Copy's pending writes under over-budget, used and refreshed with meanwhile, pushed first past opcore's retry wait; dropped under put-refused), while a_refused_token_syncs_once_and_retries_with_the_vaults checks a second machine's stale Copy, refused by /me, against a provider that keeps its refresh token, and never makes a write fail. The setups conflict (rotation, token lifetimes, who holds the Copy), and one test of both would hide which behaviour failed"
     }
   ],
   "kept_files": [
