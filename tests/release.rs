@@ -117,7 +117,7 @@ impl Cut {
              echo \"${JOBS-10$n success 7 3}\" | jq -Rn '{jobs: [inputs | select(. != \"\") | split(\" \") |\n\
              {id: .[0], conclusion: .[1], runner_id: (.[2] | fromjson), steps: [range(.[3] | tonumber)]}]}' | jq -r \"$4\" ;;\n\
              \"api \"*/check-runs/*/annotations) n=${2%/annotations}; echo \"why job ${n##*/} is red\" ;;\n\
-             \"run cancel\") echo \"run cancel $3 tag=$(git --git-dir=\"${s%/gh}/origin.git\" tag --list v1.2.3)\" >>$s.calls ;;\n\
+             \"run cancel\") echo \"run cancel $3 tag=$(cd \"${s%/gh}/origin.git/refs/tags\" && echo *)\" >>$s.calls ;;\n\
              esac\n",
         );
         // factorium's TERM reaches every process of the cut: the sleep too.
@@ -142,6 +142,8 @@ impl Cut {
         );
         std::fs::write(dir.join("gh.n"), "0\n").unwrap();
         git(&dir, &["init", "-q", "--template=", "--bare", "origin.git"]);
+        // No push looks for objects to pack: nothing here checks it.
+        git(&origin, &["config", "receive.autogc", "false"]);
         std::fs::create_dir_all(origin.join("hooks")).unwrap();
         script(
             &origin.join("hooks/post-receive"),
@@ -217,8 +219,12 @@ impl Cut {
         record.lines().filter(|l| l.contains(what)).count()
     }
 
+    /// The tags origin holds, read as the files a push writes, with no git
+    /// started: the cases of a table ask often.
     fn tagged(&self) -> String {
-        git(&self.origin, &["tag", "--list", "v1.2.3"])
+        let tags = std::fs::read_dir(self.origin.join("refs/tags")).unwrap();
+        let names = tags.map(|t| t.unwrap().file_name().into_string().unwrap());
+        names.collect::<Vec<_>>().join(" ")
     }
 
     /// GitHub and origin as `new` made them, the stand-ins' records gone,
@@ -236,8 +242,8 @@ impl Cut {
             }
         }
         std::fs::write(self.dir.join("gh.n"), "0\n").unwrap();
-        if !self.tagged().is_empty() {
-            git(&self.origin, &["tag", "-d", "v1.2.3"]);
+        for tag in std::fs::read_dir(self.origin.join("refs/tags")).unwrap() {
+            std::fs::remove_file(tag.unwrap().path()).unwrap();
         }
     }
 }

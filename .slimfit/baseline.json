@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 5607,
-      "test_lines": 6042,
-      "tests": 118,
+      "test_lines": 6211,
+      "tests": 122,
       "failures": 0,
       "test_seconds": 3.081,
       "covered_lines": 3764,
@@ -398,6 +398,15 @@
       "test": "sesame::e2e::a_refreshed_token_is_written_at_once_or_waits",
       "hash": "c1684bec772047a9",
       "reason": "No assertion maps: it checks one machine's own refresh against a provider that rotates its refresh token (written in the same process; waiting in the Copy's pending writes under over-budget, used and refreshed with meanwhile, pushed first past opcore's retry wait; dropped under put-refused), while a_refused_token_syncs_once_and_retries_with_the_vaults checks a second machine's stale Copy, refused by /me, against a provider that keeps its refresh token, and never makes a write fail. The setups conflict (rotation, token lifetimes, who holds the Copy), and one test of both would hide which behaviour failed"
+    },
+    {
+      "suite": "rust",
+      "test": "sesame::release::a_cut_past_its_limit_cancels_its_run_then_takes_its_tag_away",
+      "kind": "slow-test",
+      "hash": "dd455a7e460dd700",
+      "seconds": 2.184,
+      "suite_seconds": 11.941,
+      "reason": "13 publishes of packaging/release.sh past its limit, each a real sh and a real git push of the tag to a bare origin and its removal, gh stand-ins answering between: each row is one decision between exit 75 and 1, and checks the run is cancelled while its tag is still on origin. Prepare is shared, no sleep waits, the test's own reads of origin start no git; what is left is the publishes the test checks"
     }
   ],
   "kept_files": [
@@ -634,7 +643,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 85,
-      "test_seconds": 8.792
+      "test_seconds": 11.941
     }
   }
 }
