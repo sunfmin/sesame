@@ -1,58 +1,7 @@
 #!/bin/sh
-# Only when the owner asks, run `packaging/release.sh cut <vX.Y.Z>` on the
-# commit that passed the gate. This repo builds sesame and tags the commit
-# on origin. The release workflow in sunfmin/homebrew-tap signs, notarizes
-# and publishes it.
-#
-#   release.sh build <vX.Y.Z> <outdir>
-#                             build aarch64 and x86_64 with the tag's version
-#                             stamped (build.rs, SESAME_RELEASE; Cargo.toml is
-#                             not edited), `lipo -create` them, check the
-#                             universal binary says the version: <outdir> holds
-#                             `sesame` and the formula `sesame.rb`, its url and
-#                             sha256 left as @URL@ and @SHA256@ for the tap to
-#                             fill in. Signs nothing, needs no secret.
-#   release.sh prepare <vX.Y.Z>
-#                             the cut's part that uses this host: build.
-#                             Tags nothing, dispatches nothing; leaves in
-#                             target/cut/of what publish reads
-#   release.sh publish <vX.Y.Z>
-#                             the cut's part that waits, after prepare in the
-#                             same tree at the same commit: push the tag to
-#                             origin, run the tap's release.yml on it and wait
-#                             for that run, bounded (RELEASE_WAIT_LIMIT seconds
-#                             from publish's start, default 2400; RELEASE_POLL
-#                             seconds between polls, default 5 for the run to
-#                             appear, 15 for it to end); a `gh` poll that fails
-#                             is logged and tried again on the next poll. A run
-#                             that lacked a runner (it failed, a job of it
-#                             never given one and none that ran failed) is
-#                             dispatched again, whole, on the same tag and
-#                             build while the limit leaves time; any other
-#                             red run fails the cut at once. Exits 75 when
-#                             the limit is up for want of a runner, now or
-#                             in a run before that took the time, and no job
-#                             failed. Other failures exit 1.
-#                             Success keeps the tag. A failed publish prints
-#                             the failed jobs' annotations, cancels any
-#                             unfinished run and removes only a tag it pushed.
-#                             On TERM a running or successful workflow keeps
-#                             its tag.
-#   release.sh cut <vX.Y.Z>   prepare, then publish, the limit counted from
-#                             the cut's start
-#   release.sh check-tag <vX.Y.Z>  exit 0 if cut would take the version, 2 if not
-#   release.sh dry            what the gate runs: build at the development form
-#                             X.Y.Z+<commits>.g<commit>[.dirty], check the
-#                             formula, publish nothing
-#
-# The formula's desc is Cargo.toml's [package] description, its one home. A
-# build refuses one that is empty, over 80 characters, starts with "sesame",
-# says "binary" or "parses a command", or ends with a period. The formula
-# carries `# audience: agent` and `# agent-when: <the skill's description>`
-# exactly when the repo holds skills/sesame/SKILL.md, the description's one
-# home. It must begin `Use when` and fit in 150 characters.
-#
-# DIST names another directory than dist/.
+# sendoff and the tap call build with a version tag and an output directory.
+# The gate also runs dry for the development version. The tap fills in the
+# formula and signs the universal binary.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -61,25 +10,11 @@ PATH="$PATH:$HOME/.cargo/bin"
 export PATH
 
 REPO=https://github.com/sunfmin/sesame
-TAP=sunfmin/homebrew-tap
-# EX_TEMPFAIL when GitHub had no runner.
-NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
-DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | prepare <vX.Y.Z> | publish <vX.Y.Z> | cut <vX.Y.Z> | dry | check-tag <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | dry" >&2
     exit 2
-}
-
-# check_tag <tag>: a version tag vX.Y.Z, or usage.
-check_tag() {
-    case "$1" in
-    v*[!0-9.]* | v*..* | v.* | v*.) usage ;;
-    v[0-9]*.[0-9]*.[0-9]*) ;;
-    *) usage ;;
-    esac
-    case "$1" in v*.*.*.*) usage ;; esac
 }
 
 # toolchain: the toolchain rust-toolchain.toml pins (the one the gate passed)
@@ -122,10 +57,8 @@ formula_desc() {
     }
 }
 
-# agent_lines: $audience, the formula's lines marking a tool made for agents
-# (none without skills/sesame/SKILL.md), or exit 1 when the skill's
-# description, on its line, quoted or not, or folded (`>` or `|`) over the
-# indented lines after it, fails the checks above.
+# Read the optional skill's description for the formula's agent lines.
+# It can be quoted, unquoted or folded over indented lines.
 agent_lines() {
     audience=
     skill=skills/sesame/SKILL.md
@@ -173,7 +106,6 @@ build() {
         cargo build --release --locked --quiet -p sesame --target "$target"
         slices="$slices target/$target/release/sesame"
     done
-    rm -rf "$2"
     mkdir -p "$2"
     # shellcheck disable=SC2086 # the slices are paths without spaces
     lipo -create -output "$2/sesame" $slices
@@ -210,225 +142,20 @@ FORMULA
     ruby --disable-gems -c "$2/sesame.rb" >/dev/null
 }
 
-# Reuse a tag only on HEAD. Set $pushed before pushing, since TERM may
-# arrive as the push ends and cleanup must leave a pre-existing tag alone.
-push_tag() {
-    head=$(git rev-parse HEAD)
-    # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
-    there=$(git ls-remote origin "refs/tags/$1" "refs/tags/$1^{}" | tail -n1 | cut -f1)
-    if [ -z "$there" ]; then
-        pushed=yes
-        git push --quiet origin "$head:refs/tags/$1" || {
-            pushed=''
-            exit 1
-        }
-    elif [ "$there" != "$head" ]; then
-        echo "release: origin's $1 is on $there, not HEAD ($head)" >&2
-        exit 1
-    fi
-}
-
-# latest_run <tag>: the id of the newest run of the tap's release.yml on
-# sesame <tag>, or nothing.
-latest_run() {
-    gh run list -R "$TAP" --workflow release.yml --event workflow_dispatch --limit 50 \
-        --json databaseId,displayTitle \
-        --jq "[.[] | select(.displayTitle == \"sesame $1\") | .databaseId] | max // empty"
-}
-
-# run_jobs <run>: the run's jobs, a line each: its id and how it went: `skipped`,
-# `unstarted` (GitHub gave it no runner, and it ran no step), else the
-# conclusion of a job that ran, `null` while it goes on. Nothing when they
-# cannot be read in 5 tries.
-# Only a read that succeeded is printed: on an HTTP error `gh api` prints the
-# error's body on stdout, --jq or not.
-run_jobs() {
-    for _ in 1 2 3 4 5; do
-        jobs=$(gh api "repos/$TAP/actions/runs/$1/jobs" \
-            --jq '.jobs[] | "\(.id) \(if .conclusion != "skipped" and (.runner_id // 0) == 0 and .steps == []
-                then "unstarted" else .conclusion end)"') && echo "$jobs" && return
-        echo "release: the jobs of run $1 could not be read; trying again" >&2
-        sleep "${RELEASE_POLL:-5}"
-    done
-}
-
-# annotations <jobs>: what GitHub says of each job, a line each: the only
-# reason there is for a job that never ran, which has no log.
-annotations() {
-    echo "$1" | while read -r job _; do
-        [ -z "$job" ] || gh api "repos/$TAP/check-runs/$job/annotations" \
-            --jq '.[] | "release: " + .annotation_level + ": " + .message' </dev/null || true
-    done
-}
-
-# lacked_runner <jobs>: exit 0 if a job was never given a runner and none that
-# ran failed: one that ran is green, or was cancelled with its run's others.
-lacked_runner() {
-    echo "$1" | grep -q ' unstarted$' &&
-        ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
-}
-
-# awaits_runner <jobs>: exit 0 if a job waits for a runner and each that had one
-# is green.
-awaits_runner() {
-    echo "$1" | grep -q ' unstarted$' &&
-        ! echo "$1" | grep -Eqv ' (unstarted|skipped|success)$'
-}
-
-# none_failed <jobs>: exit 0 if there are jobs and each is green, goes on or
-# waits for a runner.
-none_failed() {
-    ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|null)$'
-}
-
-# in_time: the limit is not up.
-in_time() {
-    [ $(($(date +%s) - started)) -lt "$limit" ]
-}
-
-# dispatch: the tap's release.yml run on $tag, and $run its run, found as the
-# newest that is not $before. Asked first, answered after: a call that fails may
-# have made the run all the same, which end_cut then looks for.
-dispatch() {
-    dispatched=asked ended='' run=''
-    gh workflow run release.yml -R "$TAP" -f repo=sesame -f "tag=$tag"
-    dispatched=yes
-    while :; do
-        found=$(latest_run "$tag") || {
-            echo "release: gh run list failed; trying again" >&2
-            found=
-        }
-        [ -n "$found" ] && [ "$found" != "$before" ] && run=$found && break
-        in_time || {
-            echo "release: no release.yml run of sesame $tag in $TAP after ${limit}s$lost" >&2
-            exit 1
-        }
-        sleep "${RELEASE_POLL:-5}"
-    done
-    echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
-}
-
-# On failure, cancel any unfinished run before removing the tag we pushed.
-end_cut() {
-    trap '' TERM
-    [ "$ended" != green ] || return 0
-    if [ -n "$dispatched" ] && [ -z "$ended" ]; then
-        [ -n "$run" ] || run=$(latest_run "$tag") || run=
-        if [ -n "$run" ] && [ "$run" != "$before" ]; then
-            gh run cancel "$run" -R "$TAP" >/dev/null ||
-                echo "release: could not cancel run $run: gh run cancel $run -R $TAP" >&2
-        else
-            echo "release: no release.yml run of sesame $tag in $TAP found to cancel" >&2
-        fi
-    fi
-    [ "$pushed" != yes ] || git push --quiet origin ":refs/tags/$tag" ||
-        echo "release: could not take away origin's $tag: git push origin :refs/tags/$tag" >&2
-}
-
-# On TERM, leave a confirmed run and its tag in place unless it failed.
-# With no confirmed run, skip the lookup and clean up just our tag.
-stopped() {
-    trap '' TERM
-    if [ "$dispatched" = yes ] && [ "$ended" != red ]; then
-        trap - EXIT
-        echo "release: stopped: sesame $tag is left to its run, with its tag: https://github.com/$TAP/actions${run:+/runs/$run}" >&2
-    fi
-    dispatched=''
-    exit 143
-}
-
-# prepare: the cut up to its tag: a tag goes out only on a commit that builds
-# at its version. target/cut/of says which version and commit passed.
-prepare() {
-    rm -rf target/cut
-    build "${tag#v}" "$DIST"
-    mkdir -p target/cut
-    echo "$tag $(git rev-parse HEAD)" >target/cut/of
-    echo "release: sesame $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
-}
-
-# Reserve NO_ROOM for a timeout caused solely by a lack of runners.
-publish() {
-    [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
-        echo "release: sesame $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
-        exit 1
-    }
-    before=$(latest_run "$tag")
-    push_tag "$tag"
-    dispatch
-    while :; do
-        state=$(gh run view "$run" -R "$TAP" --json status,conclusion --jq '.status + " " + .conclusion') || {
-            echo "release: gh run view $run failed; trying again" >&2
-            state=
-        }
-        case "$state" in
-        "completed success")
-            ended=green
-            break
-            ;;
-        completed*)
-            ended=red
-            code=1
-            ran=$(run_jobs "$run")
-            annotations "$ran" >&2
-            # One that lacked a runner ends in failure: one cancelled in the queue
-            # was stopped by someone, and is not run again.
-            if [ "$state" = "completed failure" ] && lacked_runner "$ran"; then
-                lost="${lost:-; GitHub gave no runner to run} $run"
-                if in_time; then
-                    echo "release: run $run of sesame $tag ended '$state', a job of it never given a runner: running it again" >&2
-                    sleep "${RELEASE_POLL:-15}"
-                    before=$run
-                    dispatch
-                    continue
-                fi
-                code=$NO_ROOM
-            fi
-            echo "release: run $run of sesame $tag ended '$state'$lost" >&2
-            gh run view "$run" -R "$TAP" --log-failed >&2 || true
-            exit "$code"
-            ;;
-        esac
-        in_time || {
-            echo "release: run $run of sesame $tag still '$state' after ${limit}s: gh run view $run -R $TAP$lost" >&2
-            # Only `queued` and `in_progress` wait for a runner: `waiting` is for
-            # someone's approval, `pending` for another run.
-            case "$state" in
-            queued* | in_progress*)
-                ran=$(run_jobs "$run")
-                if awaits_runner "$ran"; then
-                    echo "release: GitHub gave a job of run $run no runner" >&2
-                    exit "$NO_ROOM"
-                fi
-                # The runs lost before it took the time it needed.
-                if [ -n "$lost" ] && none_failed "$ran"; then
-                    echo "release: run $run had too little of the limit left after the runs GitHub gave no runner" >&2
-                    exit "$NO_ROOM"
-                fi
-                ;;
-            esac
-            exit 1
-        }
-        sleep "${RELEASE_POLL:-15}"
-    done
-    echo "release: sesame $tag is published ($(($(date +%s) - started))s)"
-}
-
 case "${1:-}" in
-check-tag)
-    [ $# -eq 2 ] || usage
-    check_tag "$2"
-    exit 0
-    ;;
 build)
     [ $# -eq 3 ] || usage
-    check_tag "$2"
+    case "$2" in
+    v*[!0-9.]* | v*.*.*.*) usage ;;
+    v[0-9]*.[0-9]*.[0-9]*) ;;
+    *) usage ;;
+    esac
     build "${2#v}" "$3"
     echo "release: built sesame $version, universal, in $3"
-    exit 0
     ;;
 dry)
     [ $# -eq 1 ] || usage
+    DIST=${DIST:-dist}
     build "" "$DIST"
     case "$version" in
     *[!0-9a-z.+]* | *+*+*) dev=no ;;
@@ -440,28 +167,6 @@ dry)
         exit 1
     }
     echo "release: dry ok (sesame $version, universal, $DIST)"
-    exit 0
     ;;
-prepare | publish | cut) [ $# -eq 2 ] || usage ;;
 *) usage ;;
-esac
-check_tag "$2"
-tag=$2
-# The limit's start: publish's own, or the whole cut's.
-started=$(date +%s)
-limit=${RELEASE_WAIT_LIMIT:-2400}
-# dispatched: the last dispatch, asked of GitHub or answered yes, empty before
-# the first. ended: how the run last dispatched ended, green or red, empty
-# while it goes on. lost: what a cut that fails adds to its reason once a run
-# had a job never given a runner.
-pushed='' dispatched='' ended='' run='' before='' lost=''
-trap end_cut EXIT
-trap stopped TERM
-case "$1" in
-prepare) prepare ;;
-publish) publish ;;
-cut)
-    prepare
-    publish
-    ;;
 esac

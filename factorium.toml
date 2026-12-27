@@ -1,5 +1,3 @@
-# How factorium gates and cuts sesame (factorium SPEC.md §5).
-
 [gate]
 fast = "./gate.sh"
 fast_limit = 900
@@ -8,15 +6,6 @@ slow_limit = 900
 # Records only their own tool writes (docfit; `slimfit ratchet`): a landing
 # whose only conflict is one of them takes proving's copy (SPEC §1.12).
 regenerated = [".docfit/baseline.json", ".slimfit/baseline.json"]
-
-[cut]
-steps = ["packaging/release.sh prepare $FACTORIUM_VERSION"]
-# Off the heavy queue: it pushes the tag and waits for the tap's run.
-wait = "packaging/release.sh publish $FACTORIUM_VERSION"
-formula = "sunfmin/tap/sesame"
-# Bounds the step and the wait each from its own start (release.sh waits at
-# most 2400s).
-limit = 2700
 
 # slimfit's, truefit's, docfit's and agent-cli's tasks, filed as issues while
 # the host is idle (SPEC §1.16). No steps: no
