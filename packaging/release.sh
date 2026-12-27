@@ -54,7 +54,7 @@
 # says "binary" or "parses a command", or ends with a period. The formula
 # carries `# audience: agent` and `# agent-when: <the skill's description>`
 # exactly when the repo holds skills/sesame/SKILL.md, the description's one
-# home; a build refuses a skill whose description does not begin `Use when`.
+# home. It must begin `Use when` and fit in 150 characters.
 #
 # DIST names another directory than dist/.
 set -eu
@@ -132,7 +132,7 @@ formula_desc() {
 # agent_lines: $audience, the formula's lines marking a tool made for agents
 # (none without skills/sesame/SKILL.md), or exit 1 when the skill's
 # description, on its line, quoted or not, or folded (`>` or `|`) over the
-# indented lines after it, does not begin `Use when`.
+# indented lines after it, fails the checks above.
 agent_lines() {
     audience=
     skill=skills/sesame/SKILL.md
@@ -157,6 +157,10 @@ agent_lines() {
         exit 1
         ;;
     esac
+    [ "$(printf '%s' "$when" | LC_ALL=C.UTF-8 wc -m)" -le 150 ] || {
+        echo "release: $skill's description is over 150 characters" >&2
+        exit 1
+    }
     audience="
   # audience: agent
   # agent-when: $when"

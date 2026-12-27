@@ -650,6 +650,26 @@ fn a_build_refuses_a_desc_off_the_standard_before_it_builds() {
 }
 
 #[test]
+fn skill_description_allows_150_characters_and_refuses_151_before_building() {
+    let cut = Cut::new("when-length");
+    let args = &["build", "v1.2.3", "dist"];
+    let text = "é".repeat(141);
+    Cut::skill(&cut.repo, &format!(">\n  Use when\n  {text}."));
+    let out = cut.release(args, "", &[]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("over 150 characters"), "{stderr}");
+    assert!(!cut.dir.join("gh.builds").exists());
+
+    Cut::skill(&cut.repo, &format!("'Use when {text}'"));
+    let out = cut.release(args, "", &[]);
+    assert!(out.status.success(), "{out:?}");
+    let formula = std::fs::read_to_string(cut.repo.join("dist/sesame.rb")).unwrap();
+    assert!(formula.contains(&format!("# agent-when: Use when {text}\n")));
+    std::fs::remove_dir_all(&cut.dir).unwrap();
+}
+
+#[test]
 fn a_build_refuses_a_skill_that_does_not_say_when_to_reach_for_sesame() {
     let cut = Cut::new("when");
     Cut::skill(
