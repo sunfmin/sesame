@@ -120,7 +120,7 @@ impl Cut {
              \"run cancel\") echo \"run cancel $3 tag=$(cd \"${s%/gh}/origin.git/refs/tags\" && echo *)\" >>$s.calls ;;\n\
              esac\n",
         );
-        // factorium's TERM reaches every process of the cut: the sleep too.
+        // Simulate TERM reaching both the release script and its sleep.
         script(
             &bin.join("sleep"),
             "#!/bin/sh\n[ \"$TERM_IN\" != sleep ] || { kill -TERM $PPID; exit 143; }\nexec /bin/sleep \"$@\"\n",
@@ -249,7 +249,7 @@ impl Cut {
 }
 
 #[test]
-fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to_factorium() {
+fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_keeps_the_tag() {
     let cut = Cut::new("cut");
     let out = cut.run("completed success", &[]);
     assert!(out.status.success(), "{out:?}");
@@ -284,22 +284,16 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
         "the cut signed: {}",
         std::fs::read_to_string(cut.dir.join("gh.signing")).unwrap_or_default()
     );
-    assert_eq!(
-        cut.tagged(),
-        "",
-        "the tag the cut pushed is still on origin"
-    );
-    assert_eq!(
-        git(&cut.repo, &["tag"]),
-        "",
-        "factorium's tag step would fail"
-    );
-
-    // factorium's tag step, after a cut: a cut run again finds the tag on
-    // HEAD and leaves it; on another commit, it fails.
+    assert_eq!(cut.tagged(), "v1.2.3");
     let head = git(&cut.repo, &["rev-parse", "HEAD"]);
-    git(&cut.origin, &["tag", "v1.2.3", &head]);
+    assert_eq!(git(&cut.origin, &["rev-parse", "refs/tags/v1.2.3"]), head);
+    assert_eq!(git(&cut.repo, &["tag"]), "", "cut created a local tag");
+
+    // A retry reuses the tag on HEAD and leaves it even if the run fails.
     assert!(cut.run("completed success", &[]).status.success());
+    let failed = cut.run("completed failure", &[("JOBS", "11 failure 7 3")]);
+    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
+    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 1);
     assert_eq!(
         cut.tagged(),
         "v1.2.3",
@@ -322,6 +316,7 @@ fn cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to
     let out = cut.run("completed success", &[]);
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("not HEAD"));
+    assert_eq!(git(&cut.origin, &["rev-parse", "refs/tags/v1.2.3"]), head);
     std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 
@@ -349,8 +344,8 @@ fn prepare_builds_and_publish_tags_dispatches_and_waits_for_what_was_prepared() 
     assert!(out.status.success(), "{out:?}");
     assert_eq!(cut.count("builds", "--target"), 2, "publish built");
     assert_eq!(cut.count("calls", "workflow run"), 1);
-    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 2);
-    assert_eq!(cut.tagged(), "");
+    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 1);
+    assert_eq!(cut.tagged(), "v1.2.3");
 
     let who = ["-c", "user.name=t", "-c", "user.email=t@t"];
     let commit = ["commit", "-q", "--allow-empty", "-m", "two"];
@@ -381,7 +376,7 @@ fn a_publish_ended_by_term_leaves_the_tag_only_to_a_run_that_goes_on() {
         let calls = std::fs::read_to_string(cut.dir.join("gh.calls")).unwrap_or_default();
         assert!(!calls.contains("run cancel"), "{name}: {calls}");
         if name == "unsent" {
-            // The one before the dispatch: 2s do not hold a look for its run.
+            // Only the lookup before dispatch runs.
             assert_eq!(cut.count("lists", ""), 1, "{name}: {out:?}");
         }
         let stderr = String::from_utf8_lossy(&out.stderr);
@@ -515,9 +510,8 @@ fn a_cut_polls_again_after_gh_fails_and_dispatches_a_run_never_given_a_runner_ag
         2,
         "one build of two arches"
     );
-    // The tag pushed once, then taken away.
-    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 2);
-    assert_eq!(cut.tagged(), "");
+    assert_eq!(cut.count("pushes", "refs/tags/v1.2.3"), 1);
+    assert_eq!(cut.tagged(), "v1.2.3");
     std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 
@@ -529,7 +523,7 @@ fn a_run_whose_macos_job_alone_never_got_a_runner_is_dispatched_again() {
     let out = cut.run("completed success", &env);
     assert!(out.status.success(), "{out:?}");
     assert_eq!(cut.count("calls", "workflow run"), 2);
-    assert_eq!(cut.tagged(), "");
+    assert_eq!(cut.tagged(), "v1.2.3");
     std::fs::remove_dir_all(&cut.dir).unwrap();
 }
 

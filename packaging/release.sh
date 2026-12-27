@@ -1,10 +1,8 @@
 #!/bin/sh
-# One version of sesame (ADR 0003): this repo builds it; sunfmin/homebrew-tap's
-# release workflow signs, notarizes and publishes it. factorium.toml's [cut]
-# runs `packaging/release.sh prepare $FACTORIUM_VERSION` as its step and
-# `publish` as its wait, off the host's heavy queue, in one worktree at the
-# base's tip, then factorium tags what they left at HEAD and `brew upgrade`s
-# the formula.
+# Only when the owner asks, run `packaging/release.sh cut <vX.Y.Z>` on the
+# commit that passed the gate. This repo builds sesame and tags the commit
+# on origin. The release workflow in sunfmin/homebrew-tap signs, notarizes
+# and publishes it.
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             build aarch64 and x86_64 with the tag's version
@@ -34,14 +32,12 @@
 #                             red run fails the cut at once. Exits 75 when
 #                             the limit is up for want of a runner, now or
 #                             in a run before that took the time, and no job
-#                             failed, for factorium to cut again; 1 on any
-#                             other failure.
-#                             Every red run's job annotations are printed. One
-#                             that ends early cancels the run it last
-#                             dispatched, also one GitHub made though the
-#                             dispatch failed, before it takes its tag away;
-#                             on TERM it leaves both while that run goes on or
-#                             is green, else takes the tag away
+#                             failed. Other failures exit 1.
+#                             Success keeps the tag. A failed publish prints
+#                             the failed jobs' annotations, cancels any
+#                             unfinished run and removes only a tag it pushed.
+#                             On TERM a running or successful workflow keeps
+#                             its tag.
 #   release.sh cut <vX.Y.Z>   prepare, then publish, the limit counted from
 #                             the cut's start
 #   release.sh check-tag <vX.Y.Z>  exit 0 if cut would take the version, 2 if not
@@ -60,16 +56,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# A cut runs under factorium's daemon, whose PATH may lack rustup's
-# ~/.cargo/bin. Put it last, so a cargo already on PATH still comes first;
-# `build` puts the pinned toolchain's own bin first below.
+# Make rustup available without shadowing a cargo already on PATH.
 PATH="$PATH:$HOME/.cargo/bin"
 export PATH
 
 REPO=https://github.com/sunfmin/sesame
 TAP=sunfmin/homebrew-tap
-# EX_TEMPFAIL, how a cut tells factorium its release host had no room
-# (`factorium help factorium-toml`, [cut]).
+# EX_TEMPFAIL when GitHub had no runner.
 NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
@@ -217,11 +210,8 @@ FORMULA
     ruby --disable-gems -c "$2/sesame.rb" >/dev/null
 }
 
-# push_tag <tag>: origin has <tag> on HEAD. factorium's own tag step tags
-# HEAD after the cut and fails on a tag origin already holds, so a tag this
-# cut pushed is taken away again when the cut ends (end_cut), but on a TERM that
-# leaves its run (stopped). $pushed is set before the push, as TERM may come as
-# it ends.
+# Reuse a tag only on HEAD. Set $pushed before pushing, since TERM may
+# arrive as the push ends and cleanup must leave a pre-existing tag alone.
 push_tag() {
     head=$(git rev-parse HEAD)
     # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
@@ -318,11 +308,10 @@ dispatch() {
     echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
 }
 
-# end_cut, on the cut's exit: a run it asked for that has not completed is
-# cancelled first, so no run is left building a tag that is gone; then the
-# tag it pushed is taken away.
+# On failure, cancel any unfinished run before removing the tag we pushed.
 end_cut() {
     trap '' TERM
+    [ "$ended" != green ] || return 0
     if [ -n "$dispatched" ] && [ -z "$ended" ]; then
         [ -n "$run" ] || run=$(latest_run "$tag") || run=
         if [ -n "$run" ] && [ "$run" != "$before" ]; then
@@ -336,12 +325,8 @@ end_cut() {
         echo "release: could not take away origin's $tag: git push origin :refs/tags/$tag" >&2
 }
 
-# stopped, on TERM, which factorium sends every process of the cut as its
-# limit is up or its daemon stops, KILL 2s later: too short to cancel a run
-# and take its tag away. So a run that goes on, or is green, is left with its
-# tag, and factorium waits for the version the tag names. With no such run,
-# or one asked for that GitHub has not answered, which 2s cannot look for, the
-# tag alone is taken away (end_cut).
+# On TERM, leave a confirmed run and its tag in place unless it failed.
+# With no confirmed run, skip the lookup and clean up just our tag.
 stopped() {
     trap '' TERM
     if [ "$dispatched" = yes ] && [ "$ended" != red ]; then
@@ -362,10 +347,7 @@ prepare() {
     echo "release: sesame $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
 }
 
-# publish: the tag, and the tap's run on it. It exits NO_ROOM when the limit is
-# up for want of a runner alone: factorium then cuts again by itself
-# and tells nobody until its `cut_room_bound`. So nothing that someone must
-# mend, or that someone did, may exit so.
+# Reserve NO_ROOM for a timeout caused solely by a lack of runners.
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: sesame $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
