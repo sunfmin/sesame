@@ -1,0 +1,12 @@
+{
+  "tree": "a1cf11b89ffdc421e899bbb5fb422311fb60f82d+d1fba762150c532c",
+  "picker": "claude-code:aa2950aaca44ef7fe:claude-opus-5-6",
+  "author": "codex:ringmaster-47:gpt-6.3-astra",
+  "none": "the listing has no candidates: the change's only new decisions are in packaging/release.sh, which the Rust mutants do not reach, and the rest is test edits, a dependency revision, docs and config",
+  "removed_tests": {
+    "rust": [
+      "tests/release.rs:252: cut_builds_one_universal_formula_runs_the_taps_workflow_and_leaves_tagging_to_factorium"
+    ]
+  },
+  "added_lines": 0
+}
