@@ -1,5 +1,7 @@
 # 3. Releases are universal, signed and notarized by the tap's workflow
 
+Status: superseded by ADR 0008. The tap still signs and notarizes the binary.
+
 Decided 2026-11-22, after slimfit's [ADR 0013](https://github.com/sunfmin/slimfit/blob/main/docs/adr/0013-releases-are-signed-and-notarized-by-the-taps-workflow.md),
 which holds the reasons. The contract is sunfmin/homebrew-tap's
 [`.github/workflows/README.md`](https://github.com/sunfmin/homebrew-tap/blob/main/.github/workflows/README.md).

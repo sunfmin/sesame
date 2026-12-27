@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Only when the owner asks for a release, run `sendoff plan sesame`. Review the commits, version and any refusals, then run `sendoff run <plan id>` (ADR 0008).",
+  "source": "README.md:55",
+  "why": "Instructions for whoever releases sesame. The program cannot tell who requested a release."
+}

@@ -10,5 +10,6 @@ director uses `ringmaster start` for a second agent to pick them from
 
 The director runs `./gate.sh` once on the committed work and pushes the
 default branch directly when it passes. Keep work for later in GitHub issues.
-Only release when the owner asks, using `packaging/release.sh cut <vX.Y.Z>`
-and the release workflow in `sunfmin/homebrew-tap`.
+
+Only when the owner asks for a release, run `sendoff plan sesame`.
+Review the plan, then run `sendoff run <plan id>` (ADR 0008).

@@ -39,8 +39,11 @@ The manual is the binary's help: `sesame --help` first, `sesame <command>
 
 ## Development
 
-`./gate.sh` runs fmt, docfit, clippy, the tests and the release dry run. The
-tests reach 1Password only through a stand-in Core
+`./gate.sh` runs fmt, Flux, docfit, clippy, the tests and truefit.
+It checks the development build with `packaging/release.sh dry` and the
+release build and formula offline with `sendoff check`.
+
+The tests reach 1Password only through a stand-in Core
 (`crates/sesame-service/src/store/vault/stand_in.rs`); `tests/e2e.rs` runs the whole flow against a
 fake provider on 127.0.0.1.
 What each command spends of 1Password's reads and writes is
@@ -48,3 +51,7 @@ What each command spends of 1Password's reads and writes is
 `scripts/e2e.sh` measures the same commands on the vault `sesame-scratch`
 (outside the gate: it needs the network and the optokens Profile
 `sesame-scratch`).
+
+Only when the owner asks for a release, run `sendoff plan sesame`. Review
+the commits, version and any refusals, then run `sendoff run <plan id>`
+(ADR 0008).

@@ -1,6 +1,6 @@
 name = "sesame"
 with = ["db"]
-# The macOS universal binary alone (ADR 0003).
+# The macOS universal binary alone (ADR 0008).
 release = "macos"
 
 # The same store is sesame.db or a 1Password vault, which has no transaction.
