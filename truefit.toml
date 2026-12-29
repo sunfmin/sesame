@@ -155,8 +155,8 @@ check = ["test an_unchanged_update_calls_nothing_and_the_normal_form_is_what_rea
 
 [[promise]]
 name = "build-signs-nothing"
-says = '''only its `release` workflow signs'''
-source = "docs/adr/0008-sendoff-releases-sesame.md:28"
+says = '''sesame's build never signs and needs no signing secret.'''
+source = "docs/adr/0008-sendoff-releases-sesame.md:27"
 check = ["test build_writes_a_universal_formula_without_signing_or_credentials"]
 
 # The test gives the build a clean HOME and PATH and no credentials.

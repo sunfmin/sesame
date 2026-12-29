@@ -55,7 +55,7 @@ impl Build {
                 bin.display()
             ),
         );
-        // Only the tap signs. Record attempts even if the build ignores a failure.
+        // The build never signs. Record attempts even if the build ignores a failure.
         for tool in ["codesign", "notarytool", "security"] {
             script(
                 &bin.join(tool),

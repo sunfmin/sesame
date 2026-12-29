@@ -24,5 +24,7 @@ It leaves `Cargo.toml` alone and needs no tap token on the host.
 The gate checks this build with `sendoff check` and the development
 version with `packaging/release.sh dry`.
 
-The Developer ID identity and notary key stay in sunfmin/homebrew-tap,
-and only its `release` workflow signs, notarizes and publishes sesame.
+Invariant: **sesame's build never signs and needs no signing secret.**
+The tap's `release` workflow has the binary signed and notarized, and
+publishes it. Who signs, and where the keys are, is in
+[the tap's README](https://github.com/sunfmin/homebrew-tap/blob/main/.github/workflows/README.md).

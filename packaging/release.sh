@@ -21,7 +21,7 @@ usage() {
 # with both targets, its own bin first on PATH: a `cargo` ahead of rustup's
 # there (Homebrew's) has no Intel target, and rustup's proxy is not enough, as
 # the cargo it starts still finds the `rustc` that is first on PATH. Installs
-# it and adds a missing target (into ~/.rustup): the tap's runner has neither.
+# it and adds a missing target (into ~/.rustup): the Mac that builds a release may have neither.
 toolchain() {
     command -v rustup >/dev/null || {
         echo "release: building both arches needs rustup (https://rustup.rs)" >&2

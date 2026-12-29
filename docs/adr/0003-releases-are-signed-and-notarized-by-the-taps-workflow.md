@@ -1,6 +1,6 @@
-# 3. Releases are universal, signed and notarized by the tap's workflow
+# 3. Releases are universal, signed and notarized through the tap
 
-Status: superseded by ADR 0008. The tap still signs and notarizes the binary.
+Status: superseded by ADR 0008.
 
 Decided 2026-11-22, after slimfit's [ADR 0013](https://github.com/sunfmin/slimfit/blob/main/docs/adr/0013-releases-are-signed-and-notarized-by-the-taps-workflow.md),
 which holds the reasons. The contract is sunfmin/homebrew-tap's
@@ -12,13 +12,12 @@ Until 2026-11-22 a cut built both arches on the cutting host, packed two
 per-arch archives, and published them and an `on_arm` / `on_intel` formula
 from there. The binaries were only ad hoc signed, so Gatekeeper rejected a
 copy downloaded in a browser. The owner, 2026-11-22: 「把所有的工具都变成
-universal。」「把公开的工具全部在 GitHub CI 上签。」
+universal。」
 
 ## Decision
 
-Invariant: **the Developer ID identity and the notary key live only in
-sunfmin/homebrew-tap, and only its `release` workflow signs.** sesame holds no
-signing secret and no release workflow.
+sesame holds no signing secret and no release workflow; ADR 0008 says where
+signing is described.
 
 - **sesame builds.** `packaging/release.sh build <vX.Y.Z> <outdir>` builds
   `aarch64-apple-darwin` and `x86_64-apple-darwin` with `SESAME_RELEASE` set,
@@ -26,7 +25,7 @@ signing secret and no release workflow.
   universal `sesame` and `sesame.rb` (no arch branch, `url "@URL@"`,
   `sha256 "@SHA256@"`) in `<outdir>`. `dry` (in gate.sh) and `prepare` run
   the same `build`.
-- **The tap signs and publishes** the release `sesame-v<X.Y.Z>` (one archive,
+- **The tap has it signed, and publishes** the release `sesame-v<X.Y.Z>` (one archive,
   `sesame-<X.Y.Z>-macos-universal.tar.gz`) and `Formula/sesame.rb`.
 - **The cut waits, off the host's queue.** It is two modes of that script:
   `prepare`, `[cut]`'s step, builds here; `publish`, its `wait`, pushes the
